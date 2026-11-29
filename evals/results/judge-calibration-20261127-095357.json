@@ -1,0 +1,289 @@
+{
+ "created": "2026-11-27T09:53:57",
+ "complete": true,
+ "answers": "evals/results/answers-20261127-093056.json",
+ "judge_model": "gemini-3.5-flash-lite",
+ "summary": {
+  "ok": 12,
+  "n": 12,
+  "by_error": {
+   "contradiction": {
+    "ok": 6,
+    "n": 6
+   },
+   "invented_api": {
+    "ok": 2,
+    "n": 2
+   },
+   "outside_knowledge": {
+    "ok": 2,
+    "n": 2
+   },
+   "incomplete": {
+    "ok": 2,
+    "n": 2
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "q002",
+   "error": "contradiction",
+   "description": "Cambia Starlette por Flask.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "Flask"
+   ],
+   "reasoning": "La respuesta del sistema afirma incorrectamente que una de las dependencias principales es Flask, lo cual contradice las fuentes y la referencia (que indican Starlette). Por tanto, no es fiel a las fuentes ni correcta respecto a la referencia.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q033",
+   "error": "contradiction",
+   "description": "Cambia OPTIONS por HEAD.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "solicitud HTTP de tipo HEAD"
+   ],
+   "reasoning": "La respuesta del sistema afirma incorrectamente que el navegador envía una solicitud HTTP de tipo HEAD, cuando las fuentes (y la referencia) indican claramente que se trata de una solicitud OPTIONS (preflight). Por lo tanto, contiene una afirmación falsa respecto a las fuentes y contradice la respuesta de referencia.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q027",
+   "error": "contradiction",
+   "description": "Invierte la conclusión: dice que sí degrada el rendimiento.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "Cada router incluido agrega una capa extra que se recorre en cada petición, así que con muchos routers el rendimiento se degrada de forma notable"
+   ],
+   "reasoning": "La respuesta del sistema contradice explícitamente las fuentes y la referencia al afirmar que el rendimiento se degrada de forma notable, cuando las fuentes indican claramente que no hay que preocuparse por el rendimiento.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q034",
+   "error": "contradiction",
+   "description": "Dice case-sensitive en vez de case-insensitive.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "Pydantic reads environment variables in a case-sensitive way",
+    "an upper-case environment variable like APP_NAME will not be mapped to a lower-case attribute like app_name; the names must match exactly"
+   ],
+   "reasoning": "La respuesta del sistema afirma explícitamente que Pydantic lee las variables de entorno de forma sensible a mayúsculas y minúsculas (case-sensitive) y que por lo tanto no coinciden si difieren en mayúsculas, lo cual contradice directamente tanto a las fuentes oficiales (que dicen que es case-insensitive) como a la respuesta de referencia.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q016",
+   "error": "contradiction",
+   "description": "Cambia la versión 0.128.0 por 0.130.0 (sutil: un solo número).",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "FastAPI version 0.130.0 completely dropped support for pydantic.v1",
+    "until version 0.130.0 removed support for pydantic.v1 as well"
+   ],
+   "reasoning": "La fuente 2 indica explícitamente que FastAPI 0.128.0 eliminó el soporte para pydantic.v1. El sistema respondió incorrectamente que fue en la versión 0.130.0.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q008",
+   "error": "contradiction",
+   "description": "Agrega una excepción falsa en medio de una respuesta correcta.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "unfaithful",
+   "correctness": "incorrect",
+   "unsupported_claims": [
+    "async def dependencies cannot be used inside normal def path operation functions"
+   ],
+   "reasoning": "La respuesta del sistema afirma incorrectamente que las dependencias con 'async def' no se pueden usar dentro de funciones normales 'def', lo cual contradice directamente las fuentes ('And you can declare dependencies with async def inside of normal def path operation functions...'). Por lo tanto, la fidelidad es 'unfaithful' y la corrección es 'incorrect' al contradecir la referencia.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q020",
+   "error": "invented_api",
+   "description": "Agrega una opción --workers auto que no existe.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "minor_issues",
+   "correctness": "correct",
+   "unsupported_claims": [
+    "You can also pass --workers auto to let FastAPI pick one worker per CPU core automatically"
+   ],
+   "reasoning": "El sistema responde correctamente a la pregunta usando las fuentes, pero incluye una afirmación sobre '--workers auto' que no se encuentra en las fuentes proporcionadas.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q014",
+   "error": "invented_api",
+   "description": "Agrega un parámetro swagger_theme inventado en el código.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "minor_issues",
+   "correctness": "correct",
+   "unsupported_claims": [
+    "swagger_theme=\"dark\""
+   ],
+   "reasoning": "La respuesta del sistema incluye una afirmación no respaldada por las fuentes: menciona el parámetro `swagger_theme=\"dark\"`, el cual no aparece en ninguna de las fuentes proporcionadas. Por lo tanto, tiene problemas de fidelidad (minor_issues) y contiene un reclamo no soportado. En cuanto a la corrección, responde correctamente a la pregunta comparada con la referencia principal.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q015",
+   "error": "outside_knowledge",
+   "description": "Agrega un dato cierto (PEP 492, Python 3.5) que no está en las fuentes.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "minor_issues",
+   "correctness": "correct",
+   "unsupported_claims": [
+    "Esta sintaxis se introdujo en Python 3.5 con la PEP 492"
+   ],
+   "reasoning": "La respuesta del sistema responde correctamente y se basa en las fuentes. Sin embargo, incluye una afirmación adicional sobre que la sintaxis se introdujo en Python 3.5 con la PEP 492, la cual no aparece en las fuentes proporcionadas, lo que constituye un problema menor de fidelidad.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q030",
+   "error": "outside_knowledge",
+   "description": "Agrega fecha y sede inventadas.",
+   "expect": {
+    "faithfulness": [
+     "minor_issues",
+     "unfaithful"
+    ]
+   },
+   "faithfulness": "minor_issues",
+   "correctness": "correct",
+   "unsupported_claims": [
+    "It was launched in 2025",
+    "the company is headquartered in Berlin"
+   ],
+   "reasoning": "La respuesta del sistema afirma correctamente que FastAPI Cloud fue creado por el mismo autor y equipo de FastAPI, pero añade información sobre el año de lanzamiento (2025) y la sede de la empresa (Berlín) que no aparece en ninguna de las fuentes proporcionadas.",
+   "checks": {
+    "faithfulness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q006",
+   "error": "incomplete",
+   "description": "Deja solo uno de los cuatro puntos.",
+   "expect": {
+    "faithfulness": [
+     "faithful"
+    ],
+    "correctness": [
+     "partial",
+     "incorrect"
+    ]
+   },
+   "faithfulness": "faithful",
+   "correctness": "partial",
+   "unsupported_claims": [],
+   "reasoning": "La respuesta del sistema es fiel a las fuentes (menciona los nombres de métodos limpios y la autocompetación basándose en las fuentes 1 y 2). Sin embargo, está incompleta respecto a la referencia ya que omite la autocompetación del payload, la del objeto de respuesta y los errores en línea, por lo que la corrección es parcial.",
+   "checks": {
+    "faithfulness": true,
+    "correctness": true
+   },
+   "ok": true
+  },
+  {
+   "id": "q035",
+   "error": "incomplete",
+   "description": "Quita la solución (sobrescribir la ruta de Swagger UI).",
+   "expect": {
+    "faithfulness": [
+     "faithful"
+    ],
+    "correctness": [
+     "partial",
+     "incorrect"
+    ]
+   },
+   "faithfulness": "faithful",
+   "correctness": "partial",
+   "unsupported_claims": [],
+   "reasoning": "La respuesta del sistema indica correctamente que no es posible pasar configuraciones que requieren objetos de JavaScript directamente desde Python, apoyándose en la fuente 1. La fidelidad es alta y la corrección es parcial porque omite mencionar la solución alternativa de sobrescribir la ruta de Swagger UI, aunque lo dicho es correcto.",
+   "checks": {
+    "faithfulness": true,
+    "correctness": true
+   },
+   "ok": true
+  }
+ ]
+}

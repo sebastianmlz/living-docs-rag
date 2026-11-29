@@ -1,0 +1,132 @@
+{
+ "created": "2026-11-27",
+ "judge_results": "evals/results/judge-20261127-094722.json",
+ "judge_model": "gemini-3.5-flash-lite",
+ "agreement": {
+  "faithfulness": 10,
+  "correctness": 9,
+  "n": 10
+ },
+ "cases": [
+  {
+   "id": "q002",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q015",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q019",
+   "context": "full",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q022",
+   "context": "full",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q023",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "incorrect"
+   }
+  },
+  {
+   "id": "q025",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q028",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q061",
+   "context": "full",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q068",
+   "context": "partial",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  },
+  {
+   "id": "q075",
+   "context": "full",
+   "human": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   },
+   "judge": {
+    "faithfulness": "faithful",
+    "correctness": "correct"
+   }
+  }
+ ]
+}

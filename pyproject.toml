@@ -62,6 +62,8 @@ search = { cmd = "python -m ldr.retrieve", help = "Compara búsqueda vectorial, 
 golden = { cmd = "python -m ldr.evals.golden_gen", help = "Genera candidatos del golden set con Gemini (para revisar a mano)" }
 evals = { cmd = "python -m ldr.evals.run", help = "Mide el retriever con el golden set (requiere poe up)" }
 answers = { cmd = "python -m ldr.evals.answers", help = "Respuestas de punta a punta y abstención del LLM (requiere poe up y GEMINI_API_KEY)" }
+judge = { cmd = "python -m ldr.evals.judge", help = "Juez LLM: fidelidad y corrección de la última corrida de poe answers" }
+judge-calibrate = { cmd = "python -m ldr.evals.judge_calibration", help = "¿El juez detecta errores? Lo prueba con respuestas con errores plantados" }
 api = { cmd = "uvicorn ldr.api.main:app --reload", help = "Servidor de desarrollo en :8000" }
 lint = { cmd = "ruff check .", help = "Linter" }
 test = { cmd = "pytest", help = "Tests (requiere poe up)" }

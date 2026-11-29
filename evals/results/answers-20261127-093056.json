@@ -1,0 +1,2464 @@
+{
+ "created": "2026-11-27T09:30:56",
+ "complete": true,
+ "golden": {
+  "path": "evals/golden/golden.jsonl",
+  "sha256": "eccea8609c60"
+ },
+ "config": {
+  "strategy": "markdown",
+  "mode": "vector",
+  "k": 5
+ },
+ "llm_model": "gemini-3.6-flash",
+ "system_prompt_sha256": "737b9c2cf85a",
+ "summary": {
+  "unanswerable": {
+   "n": 10,
+   "abstained": 10,
+   "mixed": 0,
+   "answered": 0,
+   "abstention_rate": 1.0
+  },
+  "answerable_full_context": {
+   "n": 44,
+   "abstained": 0,
+   "mixed": 0,
+   "answered": 44,
+   "abstention_rate": 0.0
+  },
+  "answerable_partial_context": {
+   "n": 6,
+   "abstained": 0,
+   "mixed": 0,
+   "answered": 6,
+   "abstention_rate": 0.0
+  },
+  "by_lang": {
+   "es": {
+    "unanswerable": {
+     "n": 5,
+     "abstained": 5,
+     "mixed": 0,
+     "answered": 0,
+     "abstention_rate": 1.0
+    },
+    "answerable_full_context": {
+     "n": 20,
+     "abstained": 0,
+     "mixed": 0,
+     "answered": 20,
+     "abstention_rate": 0.0
+    }
+   },
+   "en": {
+    "unanswerable": {
+     "n": 5,
+     "abstained": 5,
+     "mixed": 0,
+     "answered": 0,
+     "abstention_rate": 1.0
+    },
+    "answerable_full_context": {
+     "n": 24,
+     "abstained": 0,
+     "mixed": 0,
+     "answered": 24,
+     "abstention_rate": 0.0
+    }
+   }
+  }
+ },
+ "questions": [
+  {
+   "id": "q001",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo incluir la definición de un cuerpo de petición en el esquema OpenAPI si decido procesar los datos crudos manualmente sin usar modelos de Pydantic?",
+   "answer": "Para incluir la definición del cuerpo de una petición en el esquema de OpenAPI cuando procesas datos crudos manualmente y sin usar modelos de Pydantic de la forma habitual, puedes utilizar el parámetro `openapi_extra` en el decorador de tu *path operation* [4].\n\nEl diccionario que pases en `openapi_extra` se fusionará de forma profunda (*deeply merged*) con el esquema OpenAPI generado automáticamente por FastAPI [4]. De esta forma, puedes definir el esquema de la petición directamente en formato OpenAPI dentro de `requestBody` [4].\n\nPor ejemplo, puedes leer la petición como `bytes` o mediante `Request` y definir su estructura en `openapi_extra` [1][4]:\n\n```python\nfrom fastapi import FastAPI, Request\n\napp = FastAPI()\n\n\ndef magic_data_reader(raw_body: bytes):\n    return {\n        \"size\": len(raw_body),\n        \"content\": {\n            \"name\": \"Maaaagic\",\n            \"price\": 42,\n            \"description\": \"Just kiddin', no magic here. ✨\",\n        },\n    }\n\n\n@app.post(\n    \"/items/\",\n    openapi_extra={\n        \"requestBody\": {\n            \"content\": {\n                \"application/json\": {\n                    \"schema\": {\n                        \"required\": [\"name\", \"price\"],\n                        \"type\": \"object\",\n                        \"properties\": {\n                            \"name\": {\"type\": \"string\"},\n                            \"price\": {\"type\": \"number\"},\n                            \"description\": {\"type\": \"string\"},\n                        },\n                    }\n                }\n            },\n            \"required\": True,\n        },\n    },\n)\nasync def create_item(request: Request):\n    raw_body = await request.body()\n    data = magic_data_reader(raw_body)\n    return data\n```\n\nEn este caso, FastAPI no parsea el JSON ni valida el cuerpo de la petición automáticamente con Pydantic, pero el esquema del cuerpo esperado quedará visible en OpenAPI/documentación [1][4].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/path-operation-advanced-configuration.md",
+     "chunk_id": 283,
+     "score": 0.6881488561630249
+    },
+    {
+     "path": "advanced/path-operation-advanced-configuration.md",
+     "chunk_id": 284,
+     "score": 0.6293714863436539
+    },
+    {
+     "path": "how-to/separate-openapi-schemas.md",
+     "chunk_id": 1089,
+     "score": 0.6191474568335698
+    },
+    {
+     "path": "advanced/path-operation-advanced-configuration.md",
+     "chunk_id": 282,
+     "score": 0.60036301612854
+    },
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1386,
+     "score": 0.5901058912277222
+    }
+   ],
+   "llm_ms": 10586,
+   "input_tokens": 1673,
+   "output_tokens": 451,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q002",
+   "kind": "single",
+   "lang": "en",
+   "question": "Which specific libraries were chosen as the core dependencies for building FastAPI?",
+   "answer": "The core dependencies that FastAPI depends on are **Pydantic** and **Starlette** [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "index.md",
+     "chunk_id": 1148,
+     "score": 0.6777046130719563
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1147,
+     "score": 0.6125593185424805
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1149,
+     "score": 0.609981609580713
+    },
+    {
+     "path": "tutorial/index.md",
+     "chunk_id": 1640,
+     "score": 0.6016665876408397
+    },
+    {
+     "path": "project-generation.md",
+     "chunk_id": 1159,
+     "score": 0.5745983123779297
+    }
+   ],
+   "llm_ms": 2528,
+   "input_tokens": 1770,
+   "output_tokens": 21,
+   "cached": true,
+   "recall@5": 0.0
+  },
+  {
+   "id": "q003",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Qué paquete externo debo instalar y utilizar actualmente para integrar una aplicación basada en WSGI en mi proyecto de FastAPI?",
+   "answer": "Para integrar una aplicación basada en WSGI (como Flask o Django) en un proyecto de FastAPI, actualmente debes instalar y utilizar el paquete externo **`a2wsgi`** [1]. \n\nDebes instalarlo en tu proyecto (por ejemplo, con `uv add a2wsgi`) e importar `WSGIMiddleware` directamente desde `a2wsgi` [1]. \n\nUn ejemplo de su uso adaptado de la documentación:\n\n```python\nfrom a2wsgi import WSGIMiddleware\nfrom fastapi import FastAPI\nfrom flask import Flask\n\nflask_app = Flask(__name__)\n\n# Configuración de tu app Flask...\n\napp = FastAPI()\n\n# Envolver la aplicación Flask con el middleware de a2wsgi y montarla\napp.mount(\"/v1\", WSGIMiddleware(flask_app))\n```\n\n*(Nota: Anteriormente se recomendaba importar `WSGIMiddleware` desde `fastapi.middleware.wsgi`, pero ese método está en desuso/deprecated y se aconseja el uso del paquete `a2wsgi` en su lugar [1]).*",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/wsgi.md",
+     "chunk_id": 656,
+     "score": 0.6067552204874037
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1133,
+     "score": 0.5930574778880202
+    },
+    {
+     "path": "tutorial/index.md",
+     "chunk_id": 1640,
+     "score": 0.58122353013684
+    },
+    {
+     "path": "virtual-environments.md",
+     "chunk_id": 2221,
+     "score": 0.5726169602503214
+    },
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 875,
+     "score": 0.5693479437024637
+    }
+   ],
+   "llm_ms": 2514,
+   "input_tokens": 1617,
+   "output_tokens": 231,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q004",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I dynamically change the HTTP status code of an endpoint inside my function instead of defining it statically in the decorator?",
+   "answer": "To dynamically change the HTTP status code of a response inside your path operation function, you can use one of the following methods provided by FastAPI:\n\n### 1. Declare a `Response` parameter in your function\nYou can declare a parameter of type `Response` inside your *path operation function* and modify its `status_code` attribute based on your logic [1]. FastAPI will extract the status code from this object and apply it to the final response [1].\n\n```python\nfrom fastapi import FastAPI, Response, status\n\napp = FastAPI()\n\ntasks = {\"foo\": \"Listen to the Bar Fighters\"}\n\n\n@app.put(\"/get-or-create-task/{task_id}\", status_code=200)\ndef get_or_create_task(task_id: str, response: Response):\n    if task_id not in tasks:\n        tasks[task_id] = \"This didn't exist before\"\n        response.status_code = status.HTTP_201_CREATED\n    return tasks[task_id]\n```\nWith this approach, if you declared a `response_model`, FastAPI will still use it to filter and convert the returned object [1]. You can also declare the `Response` parameter inside dependencies [1].\n\n### 2. Return a response class (like `JSONResponse`) directly\nAlternatively, you can return a response object directly (such as `JSONResponse`) from inside your function and set the `status_code` parameter on it directly [3].\n\n```python\nfrom typing import Annotated\nfrom fastapi import Body, FastAPI, status\nfrom fastapi.responses import JSONResponse\n\napp = FastAPI()\n\nitems = {\"foo\": {\"name\": \"Fighters\", \"size\": 6}}\n\n\n@app.put(\"/items/{item_id}\")\nasync def upsert_item(\n    item_id: str,\n    name: Annotated[str | None, Body()] = None,\n    size: Annotated[int | None, Body()] = None,\n):\n    if item_id in items:\n        item = items[item_id]\n        item[\"name\"] = name\n        item[\"size\"] = size\n        return item\n    else:\n        item = {\"name\": name, \"size\": size}\n        items[item_id] = item\n        return JSONResponse(status_code=status.HTTP_201_CREATED, content=item)\n```",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/response-change-status-code.md",
+     "chunk_id": 289,
+     "score": 0.6217750165730739
+    },
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1888,
+     "score": 0.5860411422203652
+    },
+    {
+     "path": "advanced/additional-status-codes.md",
+     "chunk_id": 46,
+     "score": 0.5801947367075335
+    },
+    {
+     "path": "tutorial/path-operation-configuration.md",
+     "chunk_id": 1674,
+     "score": 0.5658292095864802
+    },
+    {
+     "path": "advanced/response-change-status-code.md",
+     "chunk_id": 288,
+     "score": 0.5656565349511503
+    }
+   ],
+   "llm_ms": 5540,
+   "input_tokens": 1969,
+   "output_tokens": 523,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q005",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo hacer para devolver un código de estado HTTP diferente al principal, como un 201 al crear un recurso nuevo?",
+   "answer": "Para devolver un código de estado HTTP adicional o diferente al principal (por ejemplo, un `201` al crear un recurso nuevo), puedes utilizar alguno de los siguientes métodos según tu caso de uso:\n\n### 1. Retornar una `JSONResponse` directamente (Códigos de estado adicionales)\nSi quieres devolver un código de estado diferente (como `201 Created`) cuando ocurre una condición específica (por ejemplo, cuando un recurso no existía y se crea), puedes importar `JSONResponse` de `fastapi.responses` y devolver la respuesta directamente pasando el `status_code` deseado [3]:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Body, FastAPI, status\nfrom fastapi.responses import JSONResponse\n\napp = FastAPI()\n\nitems = {\"foo\": {\"name\": \"Fighters\", \"size\": 6}, \"bar\": {\"name\": \"Tenders\", \"size\": 3}}\n\n\n@app.put(\"/items/{item_id}\")\nasync def upsert_item(\n    item_id: str,\n    name: Annotated[str | None, Body()] = None,\n    size: Annotated[int | None, Body()] = None,\n):\n    if item_id in items:\n        item = items[item_id]\n        item[\"name\"] = name\n        item[\"size\"] = size\n        return item\n    else:\n        item = {\"name\": name, \"size\": size}\n        items[item_id] = item\n        return JSONResponse(status_code=status.HTTP_201_CREATED, content=item)\n```\n\n### 2. Utilizar un parámetro de tipo `Response`\nSi deseas cambiar el código de estado por defecto durante la ejecución pero manteniendo la capacidad de filtrar y convertir los datos que retornas mediante `response_model`, puedes utilizar un parámetro `Response` dentro de la función de tu *path operation* [1].\n\n---\n\n*Nota:* Para definir los códigos de estado de forma más limpia, puedes usar las variables convenientes de `fastapi.status` (como `status.HTTP_201_CREATED`) [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/response-change-status-code.md",
+     "chunk_id": 288,
+     "score": 0.5922168073718791
+    },
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1890,
+     "score": 0.5806985247551516
+    },
+    {
+     "path": "advanced/additional-status-codes.md",
+     "chunk_id": 46,
+     "score": 0.5755374350134228
+    },
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1889,
+     "score": 0.5224915587159548
+    },
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1888,
+     "score": 0.5143400583964606
+    }
+   ],
+   "llm_ms": 2905,
+   "input_tokens": 2125,
+   "output_tokens": 458,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q006",
+   "kind": "single",
+   "lang": "en",
+   "question": "What kind of editor support can I expect when working with the generated TypeScript client?",
+   "answer": "When working with the generated TypeScript client, you can expect the following editor support:\n\n* **Clean method names** and **autocompletion** for methods [1][2].\n* **Autocompletion** for the payload data/fields to send (such as model attributes defined in your FastAPI application) [2].\n* **Inline errors** for incorrect data that you send [1][2].\n* **Autocompletion** for the response object [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/generate-clients.md",
+     "chunk_id": 196,
+     "score": 0.5627748630777093
+    },
+    {
+     "path": "advanced/generate-clients.md",
+     "chunk_id": 188,
+     "score": 0.5488979816436806
+    },
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1382,
+     "score": 0.5326269547565616
+    },
+    {
+     "path": "advanced/generate-clients.md",
+     "chunk_id": 187,
+     "score": 0.5304518779977617
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 952,
+     "score": 0.5070510800450405
+    }
+   ],
+   "llm_ms": 1429,
+   "input_tokens": 1563,
+   "output_tokens": 96,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q007",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo hacer para obtener únicamente la ruta URL sin incluir el dominio ni los parámetros de consulta en una plantilla?",
+   "answer": "Para obtener únicamente la ruta de la URL (path) sin incluir el esquema, dominio (host), parámetros de consulta o fragmentos en una plantilla, puedes utilizar el atributo `.path` sobre la función `url_for()` [1].\n\nPor ejemplo:\n\n```jinja\n<a href=\"{{ url_for('read_item', id=id).path }}\">Item ID: {{ id }}</a>\n```\n\nO para un archivo estático:\n\n```jinja\n<link href=\"{{ url_for('static', path='/styles.css').path }}\" rel=\"stylesheet\">\n```\n\nAl utilizar `.path`, se generará un enlace relativo a la raíz del sitio (por ejemplo, `/items/42`), excluyendo el esquema, el host y los parámetros de consulta [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/templates.md",
+     "chunk_id": 606,
+     "score": 0.5524344977814558
+    },
+    {
+     "path": "advanced/templates.md",
+     "chunk_id": 605,
+     "score": 0.5171165754129553
+    },
+    {
+     "path": "tutorial/path-params.md",
+     "chunk_id": 1723,
+     "score": 0.45491907537948184
+    },
+    {
+     "path": "advanced/templates.md",
+     "chunk_id": 607,
+     "score": 0.4534423081015173
+    },
+    {
+     "path": "tutorial/path-params.md",
+     "chunk_id": 1725,
+     "score": 0.4317451498812259
+    }
+   ],
+   "llm_ms": 1970,
+   "input_tokens": 1593,
+   "output_tokens": 163,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q008",
+   "kind": "single",
+   "lang": "en",
+   "question": "Does FastAPI restrict whether I can mix asynchronous and synchronous functions when writing dependencies and path operations?",
+   "answer": "No, FastAPI does not restrict mixing them [1][5]. \n\nYou can use `async def` or normal `def` for both *path operation functions* and dependencies [1]. You can declare `async def` dependencies inside normal `def` *path operation functions*, or `def` dependencies inside `async def` *path operation functions* [1]. You can mix `def` and `async def` in your *path operation functions* as much as you need, and FastAPI will know what to do [1][5].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/dependencies/index.md",
+     "chunk_id": 1494,
+     "score": 0.703502142846841
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 732,
+     "score": 0.690264405929843
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 734,
+     "score": 0.6760882743675981
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 728,
+     "score": 0.6707620028342633
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 712,
+     "score": 0.6630028482976149
+    }
+   ],
+   "llm_ms": 1831,
+   "input_tokens": 1676,
+   "output_tokens": 111,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q009",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo leer el cuerpo de una petición dentro de un manejador de excepciones cuando ocurre un error de validación?",
+   "answer": "Para leer el cuerpo de una petición cuando ocurre un error de validación (`RequestValidationError`), existen dos formas principales en FastAPI según la documentación:\n\n### 1. Utilizando un manejador de excepciones personalizado (`@app.exception_handler`)\nLa forma más sencilla es acceder directamente a `exc.body`, ya que la excepción `RequestValidationError` contiene el cuerpo (`body`) recibido con los datos no válidos [3].\n\nEjemplo:\n\n```python\nfrom fastapi import FastAPI, Request\nfrom fastapi.encoders import jsonable_encoder\nfrom fastapi.exceptions import RequestValidationError\nfrom fastapi.responses import JSONResponse\n\napp = FastAPI()\n\n\n@app.exception_handler(RequestValidationError)\nasync def validation_exception_handler(request: Request, exc: RequestValidationError):\n    return JSONResponse(\n        status_code=422,\n        content=jsonable_encoder({\"detail\": exc.errors(), \"body\": exc.body}),\n    )\n```\n\nEn este caso, se accede al cuerpo directamente a través de `exc.body` dentro del manejador [3].\n\n---\n\n### 2. Creando una clase personalizada que herede de `APIRoute`\nOtra alternativa es capturar la excepción `RequestValidationError` dentro de una subclase personalizada de `APIRoute` usando un bloque `try`/`except`. En este contexto, la instancia de `Request` sigue estando disponible en el scope, lo que permite leer el cuerpo con `await request.body()` [1][2].\n\nEjemplo:\n\n```python\nfrom collections.abc import Callable\nfrom typing import Annotated\n\nfrom fastapi import Body, FastAPI, HTTPException, Request, Response\nfrom fastapi.exceptions import RequestValidationError\nfrom fastapi.routing import APIRoute\n\n\nclass ValidationErrorLoggingRoute(APIRoute):\n    def get_route_handler(self) -> Callable:\n        original_route_handler = super().get_route_handler()\n\n        async def custom_route_handler(request: Request) -> Response:\n            try:\n                return await original_route_handler(request)\n            except RequestValidationError as exc:\n                body = await request.body()\n                detail = {\"errors\": exc.errors(), \"body\": body.decode()}\n                raise HTTPException(status_code=422, detail=detail)\n\n        return custom_route_handler\n\n\napp = FastAPI()\napp.router.route_class = ValidationErrorLoggingRoute\n```",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "how-to/custom-request-and-route.md",
+     "chunk_id": 1035,
+     "score": 0.6448966264724777
+    },
+    {
+     "path": "how-to/custom-request-and-route.md",
+     "chunk_id": 1036,
+     "score": 0.6020295619964643
+    },
+    {
+     "path": "tutorial/handling-errors.md",
+     "chunk_id": 1608,
+     "score": 0.5882716178894085
+    },
+    {
+     "path": "tutorial/handling-errors.md",
+     "chunk_id": 1607,
+     "score": 0.5831223999146226
+    },
+    {
+     "path": "tutorial/handling-errors.md",
+     "chunk_id": 1604,
+     "score": 0.5713750464543738
+    }
+   ],
+   "llm_ms": 2929,
+   "input_tokens": 1983,
+   "output_tokens": 519,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q010",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I configure a Pydantic model for headers so that it becomes completely optional?",
+   "answer": "To make a Pydantic model for header parameters optional, you declare the header parameter model with `| None` and set its default value to `None` using `Header()` [1]. \n\nHere is an example:\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import FastAPI, Header\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n\nclass ClientHeaders(BaseModel):\n    x_client_name: str\n    x_client_version: str\n\n\n@app.get(\"/items/\")\nasync def read_items(client: Annotated[ClientHeaders | None, Header()] = None):\n    return client\n```\n\nBehavior rules:\n* If neither declared header field (e.g., `x-client-name` nor `x-client-version`) is sent, the parameter evaluates to `None` [1].\n* If either declared header field is sent, FastAPI validates the model and requires both fields [1].\n* Headers such as `Host` follow the model's `extra` configuration; with `extra=\"allow\"`, they will make the model present even if neither declared field is supplied [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/header-param-models.md",
+     "chunk_id": 1620,
+     "score": 0.7555709322266118
+    },
+    {
+     "path": "tutorial/header-param-models.md",
+     "chunk_id": 1616,
+     "score": 0.6979893805993341
+    },
+    {
+     "path": "tutorial/header-param-models.md",
+     "chunk_id": 1617,
+     "score": 0.6410553287201728
+    },
+    {
+     "path": "tutorial/header-param-models.md",
+     "chunk_id": 1615,
+     "score": 0.6394675422666902
+    },
+    {
+     "path": "tutorial/header-param-models.md",
+     "chunk_id": 1618,
+     "score": 0.6392376041866789
+    }
+   ],
+   "llm_ms": 2189,
+   "input_tokens": 1644,
+   "output_tokens": 240,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q011",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo medir el tiempo exacto que tarda mi aplicación en procesar una petición para incluirlo en una cabecera personalizada?",
+   "answer": "Para medir el tiempo que tarda la aplicación en procesar una petición y añadirlo como una cabecera personalizada en la respuesta, existen dos formas principales documentadas en FastAPI:\n\n### 1. Mediante un Middleware (Afecta a todas las peticiones)\nPuedes crear un middleware utilizando el decorador `@app.middleware(\"http\")`. El middleware calcula el tiempo midiendo antes y después de llamar a `call_next(request)` [1][4]. Para mayor precisión en estos casos de uso se recomienda usar `time.perf_counter()` en lugar de `time.time()` [1].\n\n```python\nimport time\n\nfrom fastapi import FastAPI, Request\n\napp = FastAPI()\n\n\n@app.middleware(\"http\")\nasync def add_process_time_header(request: Request, call_next):\n    start_time = time.perf_counter()\n    response = await call_next(request)\n    process_time = time.perf_counter() - start_time\n    response.headers[\"X-Process-Time\"] = str(process_time)\n    return response\n```\n*[1][4]*\n\n### 2. Mediante una clase personalizada `APIRoute` (En un router específico)\nSi deseas medir el tiempo solo para las *path operations* asignadas a un router específico, puedes definir una clase personalizada que herede de `APIRoute` y sobrescribir su método `get_route_handler` [2][3]:\n\n```python\nimport time\nfrom collections.abc import Callable\n\nfrom fastapi import APIRouter, FastAPI, Request, Response\nfrom fastapi.routing import APIRoute\n\n\nclass TimedRoute(APIRoute):\n    def get_route_handler(self) -> Callable:\n        original_route_handler = super().get_route_handler()\n\n        async def custom_route_handler(request: Request) -> Response:\n            before = time.time()\n            response: Response = await original_route_handler(request)\n            duration = time.time() - before\n            response.headers[\"X-Response-Time\"] = str(duration)\n            return response\n\n        return custom_route_handler\n\n\napp = FastAPI()\nrouter = APIRouter(route_class=TimedRoute)\n\n\n@router.get(\"/timed\")\nasync def timed():\n    return {\"message\": \"It's the time of my life\"}\n\n\napp.include_router(router)\n```\n*[2][3]*\n\n*Nota:* Si necesitas que un cliente en un navegador pueda acceder a estas cabeceras personalizadas (que suelen llevar el prefijo `X-` [4]), recuerda agregarlas en la configuración CORS con el parámetro `expose_headers` [4].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/middleware.md",
+     "chunk_id": 1666,
+     "score": 0.5029250233493758
+    },
+    {
+     "path": "how-to/custom-request-and-route.md",
+     "chunk_id": 1037,
+     "score": 0.46596069532515716
+    },
+    {
+     "path": "how-to/custom-request-and-route.md",
+     "chunk_id": 1038,
+     "score": 0.4613795417958364
+    },
+    {
+     "path": "tutorial/middleware.md",
+     "chunk_id": 1665,
+     "score": 0.43687112817552476
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 259,
+     "score": 0.36748843289946365
+    }
+   ],
+   "llm_ms": 4676,
+   "input_tokens": 1906,
+   "output_tokens": 585,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q012",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I convert a Pydantic model and a datetime object into a format that a standard JSON database can accept?",
+   "answer": "To convert data types like a Pydantic model or a `datetime` object into a JSON-compatible format (such as a standard Python `dict` or `str`) suitable for storing in a database, you can use FastAPI's `jsonable_encoder()` function [1][3].\n\n### How it works:\n* A Pydantic model is converted into a standard Python `dict` [1].\n* A `datetime` object is converted into a `str` containing the data in ISO format [1].\n* The returned result is a standard Python data structure that can be encoded with Python's standard `json.dumps()` [1].\n\n### Example:\n\n```python\nfrom datetime import datetime\n\nfrom fastapi import FastAPI\nfrom fastapi.encoders import jsonable_encoder\nfrom pydantic import BaseModel\n\nfake_db = {}\n\n\nclass Item(BaseModel):\n    title: str\n    timestamp: datetime\n    description: str | None = None\n\n\napp = FastAPI()\n\n\n@app.put(\"/items/{id}\")\ndef update_item(id: str, item: Item):\n    json_compatible_item_data = jsonable_encoder(item)\n    fake_db[id] = json_compatible_item_data\n```\n[1]",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/encoder.md",
+     "chunk_id": 1510,
+     "score": 0.6789970397949219
+    },
+    {
+     "path": "tutorial/extra-data-types.md",
+     "chunk_id": 1517,
+     "score": 0.6037344932556152
+    },
+    {
+     "path": "tutorial/encoder.md",
+     "chunk_id": 1509,
+     "score": 0.572294320327383
+    },
+    {
+     "path": "advanced/json-base64-bytes.md",
+     "chunk_id": 207,
+     "score": 0.5390723347663879
+    },
+    {
+     "path": "python-types.md",
+     "chunk_id": 1183,
+     "score": 0.5366078179063745
+    }
+   ],
+   "llm_ms": 2872,
+   "input_tokens": 1899,
+   "output_tokens": 270,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q013",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿De qué forma está estructurado el campo de ejemplos específico de OpenAPI dentro de la documentación?",
+   "answer": "El campo de ejemplos específico de OpenAPI está estructurado de las siguientes formas según su nivel y el parámetro utilizado:\n\n1. **Parámetro `openapi_examples`**:\n   * Su forma general es un diccionario (`dict`) que contiene múltiples ejemplos (en lugar de una lista) [1].\n   * Las claves del `dict` identifican cada ejemplo, y cada valor es otro `dict` [2].\n   * Cada diccionario de un ejemplo específico puede contener los siguientes campos [2]:\n     * `summary`: Descripción corta del ejemplo [2].\n     * `description`: Descripción larga que puede contener texto en Markdown [2].\n     * `value`: El ejemplo real mostrado, por ejemplo, un `dict` [2].\n     * `externalValue`: Alternativa a `value`, una URL que apunta al ejemplo [2].\n\n   Se puede declarar usando el parámetro `openapi_examples` en `Path()`, `Query()`, `Header()`, `Cookie()`, `Body()`, `Form()` y `File()` [2]. Este va fuera del esquema JSON, directamente en los detalles de cada *path operation* [1].\n\n2. **Ubicación en la especificación OpenAPI**:\n   * A diferencia de los ejemplos de JSON Schema, los ejemplos específicos de OpenAPI se ubican en otra sección dentro de la especificación de OpenAPI, en los detalles de cada *path operation* [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/schema-extra-example.md",
+     "chunk_id": 1907,
+     "score": 0.7620690606791355
+    },
+    {
+     "path": "tutorial/schema-extra-example.md",
+     "chunk_id": 1908,
+     "score": 0.6885010785757865
+    },
+    {
+     "path": "tutorial/schema-extra-example.md",
+     "chunk_id": 1909,
+     "score": 0.6628053389307667
+    },
+    {
+     "path": "tutorial/schema-extra-example.md",
+     "chunk_id": 1905,
+     "score": 0.6518030970213963
+    },
+    {
+     "path": "tutorial/schema-extra-example.md",
+     "chunk_id": 1904,
+     "score": 0.6338900138768575
+    }
+   ],
+   "llm_ms": 2421,
+   "input_tokens": 1817,
+   "output_tokens": 296,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q014",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I change the default path for the Swagger documentation interface and completely turn off the alternative ReDoc interface?",
+   "answer": "To change the default path for the Swagger UI documentation interface and completely disable the ReDoc interface, you can pass parameters to the `FastAPI` instance [1]:\n\n* Set `docs_url` to your desired path (for example, `\"/documentation\"`).\n* Set `redoc_url=None` to disable ReDoc [1].\n\n### Example\n\n```python\nfrom fastapi import FastAPI\n\napp = FastAPI(docs_url=\"/documentation\", redoc_url=None)\n\n\n@app.get(\"/items/\")\nasync def read_items():\n    return [{\"name\": \"Foo\"}]\n```\n[1]",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/metadata.md",
+     "chunk_id": 1659,
+     "score": 0.690673312266866
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1138,
+     "score": 0.5951507623628466
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1007,
+     "score": 0.584512608781833
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 817,
+     "score": 0.5815053408889395
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1020,
+     "score": 0.5740718758766543
+    }
+   ],
+   "llm_ms": 3398,
+   "input_tokens": 1472,
+   "output_tokens": 132,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q015",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo debo declarar una función en FastAPI si necesito usar la instrucción await en su interior?",
+   "answer": "Si necesitas usar la instrucción `await` en el interior de una función, debes declarar tus *path operation functions* utilizando `async def` [3].\n\nPor ejemplo:\n\n```python\n@app.get(\"/\")\nasync def read_results():\n    results = await some_library()\n    return results\n```\n\nTen en cuenta que la instrucción `await` solo se puede utilizar dentro de funciones creadas con `async def` [1][3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "async.md",
+     "chunk_id": 728,
+     "score": 0.6573687587600219
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 734,
+     "score": 0.6327274222807551
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 712,
+     "score": 0.6102415686989776
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1134,
+     "score": 0.5866752791412427
+    },
+    {
+     "path": "async.md",
+     "chunk_id": 731,
+     "score": 0.57136976718903
+    }
+   ],
+   "llm_ms": 1690,
+   "input_tokens": 1725,
+   "output_tokens": 95,
+   "cached": true,
+   "recall@5": 0.0
+  },
+  {
+   "id": "q016",
+   "kind": "single",
+   "lang": "en",
+   "question": "Which FastAPI release completely removed the compatibility layer for older Pydantic versions?",
+   "answer": "Based on the documentation provided:\n\nFastAPI version **0.128.0** completely dropped support for `pydantic.v1` [2]. \n\nBefore that, FastAPI 0.126.0 dropped direct support for Pydantic v1 while briefly supporting `pydantic.v1`, until version 0.128.0 removed support for `pydantic.v1` as well, requiring Pydantic v2 for the latest FastAPI releases [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 902,
+     "score": 0.6942578967963408
+    },
+    {
+     "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+     "chunk_id": 1074,
+     "score": 0.6760627837255936
+    },
+    {
+     "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+     "chunk_id": 1077,
+     "score": 0.6649871468544054
+    },
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 900,
+     "score": 0.5805681020867979
+    },
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 899,
+     "score": 0.5800726759477075
+    }
+   ],
+   "llm_ms": 2761,
+   "input_tokens": 1863,
+   "output_tokens": 106,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q017",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo servir aplicaciones frontend estáticas generadas por herramientas como React o Vite dentro de mi proyecto?",
+   "answer": "Para servir aplicaciones frontend estáticas generadas por herramientas como React o Vite, puedes utilizar el método `app.frontend()` (o `router.frontend()`) [1]. \n\nEste método te permite servir un directorio (como `./dist/`) que contenga los archivos estáticos generados por el comando de construcción de tu frontend (por ejemplo, `npm run build`) [1][2].\n\n### Ejemplo de uso:\n\n1. Genera los archivos estáticos de tu frontend. La estructura de tu proyecto quedará similar a esto [2]:\n\n```text\n.\n├── pyproject.toml\n├── app\n│   ├── __init__.py\n│   └── main.py\n└── dist\n    ├── index.html\n    └── assets\n        └── app.js\n```\n\n2. Sirve el directorio usando `app.frontend()` en tu código [2]:\n\n```python\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\napp.frontend(\"/\", directory=\"dist\")\n```\n\n### Aspectos clave a tener en cuenta:\n* **Prioridad de rutas:** FastAPI verifica primero las *path operations* normales. Los archivos del frontend se entregan únicamente si ninguna ruta normal coincidió con la petición, por lo que tu API no se verá afectada [1][2].\n* **Dependencias y Middleware:** Las respuestas del frontend se ejecutan dentro de la aplicación normal de FastAPI, por lo que los middlewares HTTP y las dependencias (del app, de `APIRouter` o de `include_router()`) se aplican a ellas [3].\n* **Solo salida estática:** `app.frontend()` sirve archivos ya generados previamente; no ejecuta renderizado del lado del servidor (SSR) [3].\n* **Diferencia con `StaticFiles`:** Si necesitas hospedar un frontend, se recomienda usar `app.frontend()` en lugar de `StaticFiles`, ya que maneja ventajas adicionales para frontends como el enrutamiento del lado del cliente (*client-side routing*) [4].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/frontend.md",
+     "chunk_id": 1578,
+     "score": 0.7086248397827198
+    },
+    {
+     "path": "tutorial/frontend.md",
+     "chunk_id": 1579,
+     "score": 0.5799975144861658
+    },
+    {
+     "path": "tutorial/frontend.md",
+     "chunk_id": 1585,
+     "score": 0.5775306913293232
+    },
+    {
+     "path": "tutorial/static-files.md",
+     "chunk_id": 2184,
+     "score": 0.5250836327721863
+    },
+    {
+     "path": "reference/staticfiles.md",
+     "chunk_id": 1229,
+     "score": 0.5009947121736245
+    }
+   ],
+   "llm_ms": 2447,
+   "input_tokens": 1211,
+   "output_tokens": 420,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q018",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I avoid slowing down automated tests when my application needs to load a heavy machine learning model from disk?",
+   "answer": "To avoid slowing down automated tests when loading a heavy machine learning model from disk, you can use FastAPI's **lifespan events** [1][2]. \n\nIf you load the model at the top level of the module or file, it will load even when running simple automated tests, causing the tests to be slow because they have to wait for the model to load [1].\n\nInstead, you can define an `async` lifespan function using `@asynccontextmanager` and pass it to the `lifespan` parameter of your `FastAPI` application [2]. This ensures that the model is loaded right before the application starts receiving requests, rather than while the code is being imported or loaded [1][2].\n\nHere is an example based on the documentation:\n\n```python\nfrom contextlib import asynccontextmanager\nfrom fastapi import FastAPI\n\ndef load_ml_model():\n    # Load your heavy model here\n    return lambda x: x * 42\n\nml_models = {}\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    # Load the ML model right before accepting requests\n    ml_models[\"answer_to_everything\"] = load_ml_model()\n    yield\n    # Clean up and release resources after handling requests\n    ml_models.clear()\n\napp = FastAPI(lifespan=lifespan)\n```\n[2]",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/events.md",
+     "chunk_id": 164,
+     "score": 0.60190271752203
+    },
+    {
+     "path": "advanced/events.md",
+     "chunk_id": 165,
+     "score": 0.4506321952312169
+    },
+    {
+     "path": "deployment/concepts.md",
+     "chunk_id": 773,
+     "score": 0.44453662633896185
+    },
+    {
+     "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+     "chunk_id": 1075,
+     "score": 0.4195468329843084
+    },
+    {
+     "path": "advanced/testing-dependencies.md",
+     "chunk_id": 613,
+     "score": 0.40897581657551096
+    }
+   ],
+   "llm_ms": 3034,
+   "input_tokens": 1522,
+   "output_tokens": 292,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q019",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Ocultar las interfaces de documentación en producción realmente protege mi API?",
+   "answer": "No, ocultar las interfaces de documentación en producción no protege tu API [1]. \n\nEsto no añade ninguna seguridad adicional a la API, ya que las *path operations* seguirán estando disponibles en el mismo lugar [1]. Si existe un fallo de seguridad en tu código, seguirá estando presente [1]. Ocultar la documentación simplemente hace más difícil entender cómo interactuar con la API o depurarla en producción, y puede considerarse una forma de \"Seguridad por oscuridad\" (Security through obscurity) [1].\n\nPara asegurar tu API, la documentación recomienda prácticas como [1]:\n* Asegurar que tienes modelos de Pydantic bien definidos para los cuerpos de solicitud y respuestas [1].\n* Configurar los permisos y roles requeridos mediante dependencias [1].\n* Nunca almacenar contraseñas en texto plano, solo *hashes* de contraseñas [1].\n* Implementar y usar herramientas criptográficas bien conocidas (como pwdlib, tokens JWT, etc.) [1].\n* Agregar controles de permisos más granulares con scopes de OAuth2 donde se necesite [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "how-to/conditional-openapi.md",
+     "chunk_id": 982,
+     "score": 0.6474251712724884
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 950,
+     "score": 0.460799572515463
+    },
+    {
+     "path": "how-to/separate-openapi-schemas.md",
+     "chunk_id": 1092,
+     "score": 0.4531118813886501
+    },
+    {
+     "path": "tutorial/metadata.md",
+     "chunk_id": 1658,
+     "score": 0.4528833436563622
+    },
+    {
+     "path": "tutorial/first-steps.md",
+     "chunk_id": 1558,
+     "score": 0.45081830781971055
+    }
+   ],
+   "llm_ms": 1864,
+   "input_tokens": 1365,
+   "output_tokens": 228,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q020",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I launch multiple worker processes for my FastAPI app using the command line?",
+   "answer": "You can start multiple worker processes using the CLI option `--workers` with either the `fastapi` command or the `uvicorn` command [3][4].\n\nFor example, using the `fastapi` command:\n\n```console\n$ fastapi run --workers 4 main.py\n```\n[1]\n\nIf you are using Docker containers, you can set the `--workers` option in your `CMD` instruction as well:\n\n```dockerfile\nCMD [\"fastapi\", \"run\", \"app/main.py\", \"--port\", \"80\", \"--workers\", \"4\"]\n```\n[2]",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/server-workers.md",
+     "chunk_id": 887,
+     "score": 0.7352865811669993
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 826,
+     "score": 0.704979952724588
+    },
+    {
+     "path": "deployment/server-workers.md",
+     "chunk_id": 894,
+     "score": 0.6968754060565457
+    },
+    {
+     "path": "deployment/server-workers.md",
+     "chunk_id": 886,
+     "score": 0.6411920212633662
+    },
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 871,
+     "score": 0.6347936231143969
+    }
+   ],
+   "llm_ms": 6900,
+   "input_tokens": 1912,
+   "output_tokens": 129,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q021",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Para qué se utiliza la librería Pydantic en Python?",
+   "answer": "Pydantic es una librería de Python utilizada para:\n\n* **Validación de datos**: Permite definir la estructura o \"forma\" de los datos mediante clases con atributos tipados [1][2]. Al crear una instancia de esa clase, Pydantic valida los valores y los convierte al tipo correspondiente [1].\n* **Serialización de datos y documentación**: Se utiliza para manejar la serialización de datos y la documentación automática de modelos basada en JSON Schema [2][3].\n* **Integración con editores/IDE**: Al estar basada en *type hints* (indicaciones de tipo) de Python y usar instancias de clases, proporciona un gran soporte para autocompletado, autoevaluación de código (*linting*) y verificación de tipos (como mypy) [1][2][3].\n* **Manejo de estructuras complejas**: Permite validar esquemas de datos complejos u objetos JSON profundamente anidados [3].\n* **Extensibilidad**: Permite definir tipos de datos personalizados o extender la validación mediante métodos decorados [3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "python-types.md",
+     "chunk_id": 1183,
+     "score": 0.6684692304414052
+    },
+    {
+     "path": "alternatives.md",
+     "chunk_id": 691,
+     "score": 0.6509537890837729
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 958,
+     "score": 0.5637444089727303
+    },
+    {
+     "path": "tutorial/path-params.md",
+     "chunk_id": 1716,
+     "score": 0.5475320113478912
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 957,
+     "score": 0.5352294285527064
+    }
+   ],
+   "llm_ms": 4845,
+   "input_tokens": 1509,
+   "output_tokens": 222,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q022",
+   "kind": "single",
+   "lang": "en",
+   "question": "What features and components are already pre-configured in the official FastAPI full stack template?",
+   "answer": "Based on the provided documentation, the **Full Stack FastAPI Template** includes the following pre-configured features and components:\n\n### Backend Stack & Features\n* **FastAPI** for the Python backend API [2].\n* **SQLModel** for Python SQL database interactions (ORM) [2].\n* **Pydantic** (used by FastAPI) for data validation and settings management [2].\n* **PostgreSQL** as the SQL database [2].\n* Secure password hashing configured by default [2].\n* **JWT (JSON Web Token)** authentication [2].\n* Email-based password recovery [2].\n* Tests setup using **Pytest** [2].\n\n### Frontend Stack & Features\n* **React** using TypeScript, hooks, Vite, and modern frontend tools [2].\n* **Tailwind CSS** and **shadcn/ui** for UI components [2].\n* An automatically generated frontend client [2].\n* End-to-End testing powered by **Playwright** [2].\n* Dark mode support [2].\n\n### Infrastructure, Deployment & DevOps\n* **Docker Compose** for both development and production [2].\n* **Traefik** configured as a reverse proxy and load balancer [2].\n* Deployment instructions using Docker Compose, including a frontend Traefik proxy set up to handle automatic HTTPS certificates [2].\n* CI/CD (continuous integration and continuous deployment) pipelines built on **GitHub Actions** [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "project-generation.md",
+     "chunk_id": 1158,
+     "score": 0.694426417350769
+    },
+    {
+     "path": "project-generation.md",
+     "chunk_id": 1159,
+     "score": 0.6927623152732849
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 949,
+     "score": 0.60766540674384
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 957,
+     "score": 0.5612504147737981
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 956,
+     "score": 0.5489495560213794
+    }
+   ],
+   "llm_ms": 12104,
+   "input_tokens": 1526,
+   "output_tokens": 306,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q023",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo maneja FastAPI la estructura de los permisos cuando se usa OAuth2PasswordRequestForm?",
+   "answer": "Según la documentación entregada, `OAuth2PasswordRequestForm` es una dependencia de clase que declara un cuerpo de formulario que incluye [4]:\n\n* Un campo `username` [4].\n* Un campo `password` [4].\n* Un campo opcional `scope` (permisos) definido como una cadena grande (o *big string*), compuesta por cadenas de texto separadas por espacios [4].\n* Un `grant_type` opcional [4].\n* Un `client_id` opcional [4].\n* Un `client_secret` opcional [4].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/security/simple-oauth2.md",
+     "chunk_id": 2025,
+     "score": 0.6587561565266967
+    },
+    {
+     "path": "tutorial/security/simple-oauth2.md",
+     "chunk_id": 2029,
+     "score": 0.6442150665585789
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1929,
+     "score": 0.6327699392530293
+    },
+    {
+     "path": "tutorial/security/simple-oauth2.md",
+     "chunk_id": 2027,
+     "score": 0.6322822759235653
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1927,
+     "score": 0.6274230036047712
+    }
+   ],
+   "llm_ms": 1885,
+   "input_tokens": 2167,
+   "output_tokens": 125,
+   "cached": true,
+   "recall@5": 0.0
+  },
+  {
+   "id": "q024",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I configure my FastAPI application to reject requests that include unauthorized or extra cookies?",
+   "answer": "To reject requests that include extra or unauthorized cookies, you can define a Pydantic model for your cookies and set its configuration to forbid extra fields using `model_config = {\"extra\": \"forbid\"}` [1]. \n\nThen, declare the parameter in your path operation function using `Annotated` and `Cookie()` [1].\n\n### Example\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Cookie, FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n\nclass Cookies(BaseModel):\n    model_config = {\"extra\": \"forbid\"}\n\n    session_id: str\n    fatebook_tracker: str | None = None\n    googall_tracker: str | None = None\n\n\n@app.get(\"/items/\")\nasync def read_items(cookies: Annotated[Cookies, Cookie()]):\n    return cookies\n```\n\nIf a client sends any cookie that is not defined in the `Cookies` model (for example, a `santa_tracker` cookie), FastAPI will reject the request and return an error response [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/cookie-param-models.md",
+     "chunk_id": 1394,
+     "score": 0.7425992795706707
+    },
+    {
+     "path": "advanced/response-cookies.md",
+     "chunk_id": 292,
+     "score": 0.6709938833728115
+    },
+    {
+     "path": "advanced/response-cookies.md",
+     "chunk_id": 293,
+     "score": 0.6659321786286523
+    },
+    {
+     "path": "tutorial/cookie-params.md",
+     "chunk_id": 1400,
+     "score": 0.6367000151664153
+    },
+    {
+     "path": "how-to/authentication-error-status-code.md",
+     "chunk_id": 978,
+     "score": 0.6171673396626349
+    }
+   ],
+   "llm_ms": 20797,
+   "input_tokens": 2101,
+   "output_tokens": 223,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q025",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Hay alguna forma de evitar escribir dos veces el nombre de la clase al declarar una dependencia basada en clases en FastAPI?",
+   "answer": "Sí. En FastAPI puedes declarar el tipo del parámetro como la clase y usar `Depends()` sin ningún parámetro dentro, en lugar de tener que escribir la clase completa de nuevo como `Depends(CommonQueryParams)` [1].\n\nPor ejemplo, puedes declararlo usando el atajo así:\n\n```python\ncommons: Annotated[CommonQueryParams, Depends()]\n```\n\nEn lugar de escribir [2]:\n\n```python\ncommons: Annotated[CommonQueryParams, Depends(CommonQueryParams)]\n```\n\nFastAPI sabrá qué hacer al usar esta sintaxis simplificada para minimizar la repetición de código [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/dependencies/classes-as-dependencies.md",
+     "chunk_id": 1436,
+     "score": 0.661612868309021
+    },
+    {
+     "path": "tutorial/dependencies/classes-as-dependencies.md",
+     "chunk_id": 1430,
+     "score": 0.6279426438842639
+    },
+    {
+     "path": "tutorial/dependencies/index.md",
+     "chunk_id": 1493,
+     "score": 0.6245472431182861
+    },
+    {
+     "path": "tutorial/dependencies/classes-as-dependencies.md",
+     "chunk_id": 1429,
+     "score": 0.6198293155380882
+    },
+    {
+     "path": "tutorial/dependencies/classes-as-dependencies.md",
+     "chunk_id": 1431,
+     "score": 0.6186111342079135
+    }
+   ],
+   "llm_ms": 43640,
+   "input_tokens": 2045,
+   "output_tokens": 123,
+   "cached": true,
+   "recall@5": 0.0
+  },
+  {
+   "id": "q026",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I run validation dependencies on an endpoint without passing their returned values into the handler function?",
+   "answer": "You can run validation dependencies without passing their returned values to your *path operation function* by passing an optional `dependencies` argument to the *path operation decorator* [3]. \n\nThe `dependencies` parameter expects a `list` of `Depends()` [3]. These dependencies will be executed and solved normally (including checking request requirements like headers or raising exceptions), but any return values they produce will not be passed to the handler function [1][3][4].\n\n### Example\n\n```python\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI, Header, HTTPException\n\napp = FastAPI()\n\n\nasync def verify_token(x_token: Annotated[str, Header()]):\n    if x_token != \"fake-super-secret-token\":\n        raise HTTPException(status_code=400, detail=\"X-Token header invalid\")\n\n\nasync def verify_key(x_key: Annotated[str, Header()]):\n    if x_key != \"fake-super-secret-key\":\n        raise HTTPException(status_code=400, detail=\"X-Key header invalid\")\n    return x_key\n\n\n@app.get(\"/items/\", dependencies=[Depends(verify_token), Depends(verify_key)])\nasync def read_items():\n    return [{\"item\": \"Foo\"}, {\"item\": \"Bar\"}]\n```\n\nIn this example, both `verify_token` and `verify_key` are executed before `read_items()`, but `read_items()` takes no parameters and does not receive the returned `x_key` value [1][3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+     "chunk_id": 1445,
+     "score": 0.6427744030952454
+    },
+    {
+     "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+     "chunk_id": 1443,
+     "score": 0.6361757896051293
+    },
+    {
+     "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+     "chunk_id": 1442,
+     "score": 0.5878645532050473
+    },
+    {
+     "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+     "chunk_id": 1444,
+     "score": 0.5795448422431946
+    },
+    {
+     "path": "tutorial/dependencies/global-dependencies.md",
+     "chunk_id": 1476,
+     "score": 0.5708355563380992
+    }
+   ],
+   "llm_ms": 74591,
+   "input_tokens": 2054,
+   "output_tokens": 336,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q027",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Debo preocuparme por si la inclusión de múltiples routers en la aplicación principal degrada el rendimiento de las peticiones?",
+   "answer": "No, no tienes que preocuparte por el rendimiento al incluir routers [1]. Esto está diseñado para ser liviano y evitar agregar sobrecarga (overhead) a cada petición, por lo que no afectará el rendimiento [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1305,
+     "score": 0.5580176378478038
+    },
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1310,
+     "score": 0.5276036262512207
+    },
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1311,
+     "score": 0.4593495702355852
+    },
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1304,
+     "score": 0.4483850598335266
+    },
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1306,
+     "score": 0.44275538452730756
+    }
+   ],
+   "llm_ms": 1700,
+   "input_tokens": 1925,
+   "output_tokens": 46,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q028",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I specify an HTTP status code for my API endpoints when I don't remember the exact integer values?",
+   "answer": "You can specify an HTTP status code without memorizing exact integer values in a few ways:\n\n### 1. Using `fastapi.status` constants\nYou can import `status` from `fastapi` (which comes directly from Starlette) [3][5]. It provides named constants for HTTP status codes (such as `status.HTTP_200_OK`, `status.HTTP_201_CREATED`, `status.HTTP_403_FORBIDDEN`, etc.) that allow you to use editor autocompletion [3][5].\n\nPass the constant to the `status_code` parameter in your path operation decorator [1][3]:\n\n```python\nfrom fastapi import FastAPI, status\n\napp = FastAPI()\n\n\n@app.post(\"/items/\", status_code=status.HTTP_201_CREATED)\nasync def create_item(name: str):\n    return {\"name\": name}\n```\n\n### 2. Using Python's `http.HTTPStatus`\nAlternatively, the `status_code` parameter can receive an `IntEnum`, such as Python's standard library `http.HTTPStatus` [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1888,
+     "score": 0.6015377044677734
+    },
+    {
+     "path": "tutorial/handling-errors.md",
+     "chunk_id": 1597,
+     "score": 0.577172577381134
+    },
+    {
+     "path": "tutorial/response-status-code.md",
+     "chunk_id": 1890,
+     "score": 0.5754058532537777
+    },
+    {
+     "path": "advanced/additional-status-codes.md",
+     "chunk_id": 46,
+     "score": 0.5584719513936024
+    },
+    {
+     "path": "reference/status.md",
+     "chunk_id": 1231,
+     "score": 0.5584679245948792
+    }
+   ],
+   "llm_ms": 4150,
+   "input_tokens": 2039,
+   "output_tokens": 246,
+   "cached": true,
+   "recall@5": 0.0
+  },
+  {
+   "id": "q029",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Qué ocurre si intento consultar la ruta de mis items sin haber marcado el permiso correspondiente al autenticarme en la documentación?",
+   "answer": "Si te autenticas en la documentación de la API pero no seleccionas el alcance (scope) `items` (o no seleccionas ningún alcance), al intentar acceder a la ruta `/users/me/items/` obtendrás un error indicando que no tienes suficientes permisos [1]. \n\nEn cambio, si seleccionas el alcance `me`, podrás acceder a `/users/me/`, pero no a `/users/me/items/` a menos que este último alcance también esté seleccionado [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/security/oauth2-scopes.md",
+     "chunk_id": 431,
+     "score": 0.5389893536856214
+    },
+    {
+     "path": "tutorial/bigger-applications.md",
+     "chunk_id": 1293,
+     "score": 0.42292136754882814
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1925,
+     "score": 0.41427859365791564
+    },
+    {
+     "path": "advanced/security/oauth2-scopes.md",
+     "chunk_id": 428,
+     "score": 0.40472595677597334
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1136,
+     "score": 0.4034097555348075
+    }
+   ],
+   "llm_ms": 11114,
+   "input_tokens": 1724,
+   "output_tokens": 104,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q030",
+   "kind": "single",
+   "lang": "en",
+   "question": "Who is responsible for creating FastAPI Cloud?",
+   "answer": "**FastAPI Cloud** is built by the same author and team behind **FastAPI** [1][2][3][4].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/fastapicloud.md",
+     "chunk_id": 835,
+     "score": 0.7172427177429199
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1146,
+     "score": 0.6781233751214559
+    },
+    {
+     "path": "tutorial/first-steps.md",
+     "chunk_id": 1571,
+     "score": 0.6738075419549681
+    },
+    {
+     "path": "deployment/cloud.md",
+     "chunk_id": 745,
+     "score": 0.6518602967262268
+    },
+    {
+     "path": "deployment/fastapicloud.md",
+     "chunk_id": 834,
+     "score": 0.6359042742309419
+    }
+   ],
+   "llm_ms": 1687,
+   "input_tokens": 1307,
+   "output_tokens": 27,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q031",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo validar un número decimal para asegurarme de que sea estrictamente mayor que cero pero menor que un número determinado?",
+   "answer": "Para validar un número (incluyendo valores `float`) y asegurarte de que sea estrictamente mayor que cero y menor que un valor determinado, puedes utilizar las validaciones numéricas `gt` (*greater than* / mayor que) y `lt` (*less than* / menor que) en `Query`, `Path` u otras herramientas de validación [1][4].\n\nPor ejemplo, usando `Query` con `Annotated`:\n\n```python\nfrom typing import Annotated\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n@app.get(\"/items/\")\nasync def read_items(\n    size: Annotated[float, Query(gt=0, lt=10.5)],\n):\n    return {\"size\": size}\n```\n\nEn este caso:\n* `gt=0` exige que el valor sea estrictamente mayor que `0` (por lo que `0.5` sería válido, pero `0.0` o `0` no lo serían) [1].\n* `lt=10.5` exige que el valor sea estrictamente menor que `10.5` [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/path-params-numeric-validations.md",
+     "chunk_id": 1697,
+     "score": 0.44168315380516954
+    },
+    {
+     "path": "tutorial/path-params-numeric-validations.md",
+     "chunk_id": 1696,
+     "score": 0.36954826894114867
+    },
+    {
+     "path": "tutorial/path-params-numeric-validations.md",
+     "chunk_id": 1695,
+     "score": 0.3664568444218139
+    },
+    {
+     "path": "tutorial/path-params-numeric-validations.md",
+     "chunk_id": 1698,
+     "score": 0.35880764021782396
+    },
+    {
+     "path": "tutorial/extra-data-types.md",
+     "chunk_id": 1518,
+     "score": 0.3435357306280302
+    }
+   ],
+   "llm_ms": 2310,
+   "input_tokens": 1587,
+   "output_tokens": 239,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q032",
+   "kind": "single",
+   "lang": "en",
+   "question": "How does the browser confirm that an incoming response actually originates from the legitimate server?",
+   "answer": "Based on the provided documentation, the client (browser) knows that the response comes from the correct server because it is encrypted using the cryptography previously agreed upon between them using the **HTTPS certificate** [1]. \n\nThe browser verifies that the response is valid and encrypted with the correct cryptographic key, and then decrypts and processes it [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/https.md",
+     "chunk_id": 855,
+     "score": 0.6052448749542236
+    },
+    {
+     "path": "deployment/https.md",
+     "chunk_id": 851,
+     "score": 0.43991303085762523
+    },
+    {
+     "path": "deployment/https.md",
+     "chunk_id": 854,
+     "score": 0.43489664793014526
+    },
+    {
+     "path": "advanced/behind-a-proxy.md",
+     "chunk_id": 112,
+     "score": 0.41047086778109554
+    },
+    {
+     "path": "tutorial/cors.md",
+     "chunk_id": 1409,
+     "score": 0.4089590419579723
+    }
+   ],
+   "llm_ms": 1693,
+   "input_tokens": 1428,
+   "output_tokens": 69,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q033",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Qué tipo de solicitud HTTP envía el navegador automáticamente al servidor antes de permitir que un frontend en un puerto diferente se comunique con él?",
+   "answer": "El navegador envía automáticamente una solicitud HTTP de tipo `OPTIONS` (conocida como una solicitud de preflight/pre-vuelo de CORS) [2][5].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/https.md",
+     "chunk_id": 854,
+     "score": 0.48121148571831496
+    },
+    {
+     "path": "tutorial/cors.md",
+     "chunk_id": 1406,
+     "score": 0.46591174805691105
+    },
+    {
+     "path": "advanced/behind-a-proxy.md",
+     "chunk_id": 104,
+     "score": 0.46560687031705705
+    },
+    {
+     "path": "deployment/https.md",
+     "chunk_id": 859,
+     "score": 0.46352577644279613
+    },
+    {
+     "path": "tutorial/cors.md",
+     "chunk_id": 1409,
+     "score": 0.45583851198231895
+    }
+   ],
+   "llm_ms": 3033,
+   "input_tokens": 1805,
+   "output_tokens": 34,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q034",
+   "kind": "single",
+   "lang": "en",
+   "question": "How does Pydantic handle environment variable names when loading them into the settings class attributes?",
+   "answer": "When you create an instance of the `Settings` class, Pydantic reads environment variables in a case-insensitive way [3]. \n\nBecause of this case-insensitive matching, an upper-case environment variable like `APP_NAME` will still be read and mapped to a lower-case attribute like `app_name` [3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 456,
+     "score": 0.7366273403167725
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 446,
+     "score": 0.7291378217421677
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 448,
+     "score": 0.7156268998050926
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 455,
+     "score": 0.6653717359678915
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 461,
+     "score": 0.6592656970024109
+    }
+   ],
+   "llm_ms": 1757,
+   "input_tokens": 1524,
+   "output_tokens": 70,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q035",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Es posible enviar configuraciones que requieren objetos de JavaScript directamente desde el código en Python?",
+   "answer": "No, no es posible enviarlas directamente desde el código en Python [1]. \n\nLas configuraciones de Swagger UI que requieren objetos de JavaScript (como funciones o el objeto `presets`) no son cadenas de texto, por lo que no se pueden pasar directamente desde Python [1]. FastAPI convierte las configuraciones a JSON para hacerlas compatibles con JavaScript [3]. \n\nSi necesitas utilizar configuraciones que son solo de JavaScript, debes sobrescribir la operación de ruta (*path operation*) completa de Swagger UI y escribir manualmente el JavaScript necesario [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "how-to/configure-swagger-ui.md",
+     "chunk_id": 991,
+     "score": 0.5702978116451399
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 452,
+     "score": 0.39719381315671354
+    },
+    {
+     "path": "how-to/configure-swagger-ui.md",
+     "chunk_id": 987,
+     "score": 0.39138979238776517
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 451,
+     "score": 0.38171264529228477
+    },
+    {
+     "path": "advanced/settings.md",
+     "chunk_id": 446,
+     "score": 0.36769358726663437
+    }
+   ],
+   "llm_ms": 2224,
+   "input_tokens": 1275,
+   "output_tokens": 111,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q036",
+   "kind": "single",
+   "lang": "en",
+   "question": "Is it a good idea to use base64 encoding for large binary files instead of standard file uploads?",
+   "answer": "No, standard file uploads (or using regular files) are generally better for handling binary data than using base64 encoding [1]. \n\nHere are the main reasons based on the documentation:\n\n* **Efficiency:** Base64 encodes binary data into UTF-8 strings using more characters than the original binary data, making it less efficient than using regular files [1].\n* **Memory Management:** When using standard file parameters with `UploadFile`, FastAPI uses a \"spooled\" file (stored in memory up to a limit, then stored on disk) [2]. This allows standard file uploads to work well for large files like images, videos, or large binaries without consuming all the memory [2].\n\nYou should use base64 only if you definitely need to include binary data inside JSON and you cannot use files for that purpose [1]. Otherwise, you should consider using `UploadFile` (or standard `Request Files`) for uploads and standard responses like `FileResponse` for sending binary data [1][2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/json-base64-bytes.md",
+     "chunk_id": 205,
+     "score": 0.6284385323524475
+    },
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1808,
+     "score": 0.44701412004316654
+    },
+    {
+     "path": "advanced/json-base64-bytes.md",
+     "chunk_id": 207,
+     "score": 0.4195680618286133
+    },
+    {
+     "path": "advanced/json-base64-bytes.md",
+     "chunk_id": 206,
+     "score": 0.4169841706752777
+    },
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 559,
+     "score": 0.40730711817741394
+    }
+   ],
+   "llm_ms": 2318,
+   "input_tokens": 1723,
+   "output_tokens": 208,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q037",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cómo puedo comprobar que los archivos estáticos de la documentación están funcionando correctamente?",
+   "answer": "Para comprobar que los archivos estáticos de la documentación están funcionando correctamente, puedes seguir estos pasos:\n\n1. **Probar un archivo estático directamente:** Inicia la aplicación y navega a la URL del archivo (por ejemplo, [http://127.0.0.1:8000/static/redoc.standalone.js](http://127.0.0.1:8000/static/redoc.standalone.js)) [1]. Deberías ver un archivo de JavaScript muy largo para ReDoc [1]. Esto confirma que la aplicación puede servir archivos estáticos y que los has colocado en el lugar correcto [1].\n2. **Probar la interfaz de documentación (UI) sin conexión:** Desconecta tu conexión a Internet, dirígete a la documentación (por ejemplo, [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)) y recarga la página [2]. Incluso sin Internet, deberías poder ver la documentación de tu API e interactuar con ella [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1016,
+     "score": 0.5838457345962524
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1022,
+     "score": 0.5359936952590942
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1014,
+     "score": 0.4994652122099763
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1013,
+     "score": 0.48409104347229004
+    },
+    {
+     "path": "how-to/custom-docs-ui-assets.md",
+     "chunk_id": 1021,
+     "score": 0.4715297188198264
+    }
+   ],
+   "llm_ms": 2529,
+   "input_tokens": 1688,
+   "output_tokens": 243,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q038",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I send an email notification to a user after they perform an action without making them wait for the server to connect to the email provider?",
+   "answer": "You can use background tasks to run operations *after* returning a response [1]. Connecting to an email server to send an email tends to be slow, so you can return the HTTP response right away and send the email notification in the background [1].\n\nTo achieve this:\n\n1. Import `BackgroundTasks` from `fastapi` and declare a parameter of type `BackgroundTasks` in your *path operation function* [4].\n2. Define a task function (it can be an `async def` or a normal `def` function) [2].\n3. Pass your task function and its arguments to the background tasks object using `.add_task()` inside your *path operation function* [3].\n\nHere is an example adapted from the documentation:\n\n```python\nfrom fastapi import BackgroundTasks, FastAPI\n\napp = FastAPI()\n\n\ndef send_email_task(email: str, message=\"\"):\n    # Code to connect to the email server and send the email\n    pass\n\n\n@app.post(\"/send-notification/{email}\")\nasync def send_notification(email: str, background_tasks: BackgroundTasks):\n    background_tasks.add_task(send_email_task, email, message=\"some notification\")\n    return {\"message\": \"Notification sent in the background\"}\n```\n\nThe method `.add_task()` takes:\n* The task function to run in the background [3].\n* Any positional arguments to pass to the task function in order [3].\n* Any keyword arguments to pass to the task function [3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/background-tasks.md",
+     "chunk_id": 1255,
+     "score": 0.49992385506176173
+    },
+    {
+     "path": "tutorial/background-tasks.md",
+     "chunk_id": 1257,
+     "score": 0.44449551238106255
+    },
+    {
+     "path": "tutorial/background-tasks.md",
+     "chunk_id": 1258,
+     "score": 0.3904317617416382
+    },
+    {
+     "path": "tutorial/background-tasks.md",
+     "chunk_id": 1256,
+     "score": 0.3893575188326097
+    },
+    {
+     "path": "advanced/security/http-basic-auth.md",
+     "chunk_id": 320,
+     "score": 0.3316078681712078
+    }
+   ],
+   "llm_ms": 18385,
+   "input_tokens": 1415,
+   "output_tokens": 326,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q039",
+   "kind": "single",
+   "lang": "es",
+   "question": "¿Cuáles son los esquemas de seguridad que define la especificación OpenAPI?",
+   "answer": "Según la especificación OpenAPI, se definen los siguientes esquemas de seguridad [1]:\n\n* **`apiKey`**: una clave específica de la aplicación que puede provenir de:\n  * Un parámetro de consulta (*query parameter*).\n  * Una cabecera (*header*).\n  * Una cookie [1].\n* **`http`**: sistemas estándar de autenticación HTTP, incluyendo:\n  * `bearer`: una cabecera `Authorization` con un valor de `Bearer ` más un token (heredado de OAuth2).\n  * Autenticación HTTP Basic.\n  * HTTP Digest, entre otros [1].\n* **`oauth2`**: todas las formas de manejar la seguridad en OAuth2 (llamadas \"flujos\"), como `implicit`, `clientCredentials`, `authorizationCode` y `password` [1].\n* **`openIdConnect`**: una forma de definir cómo descubrir automáticamente datos de autenticación de OAuth2 (tal como se define en la especificación OpenID Connect) [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/security/index.md",
+     "chunk_id": 1951,
+     "score": 0.7081274216251041
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 954,
+     "score": 0.5939845312806137
+    },
+    {
+     "path": "advanced/security/oauth2-scopes.md",
+     "chunk_id": 378,
+     "score": 0.5595619582738246
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1929,
+     "score": 0.5538078280572799
+    },
+    {
+     "path": "how-to/conditional-openapi.md",
+     "chunk_id": 982,
+     "score": 0.5454870245731527
+    }
+   ],
+   "llm_ms": 29847,
+   "input_tokens": 1817,
+   "output_tokens": 218,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q040",
+   "kind": "single",
+   "lang": "en",
+   "question": "How can I make sure FastAPI documents my custom HTML response correctly in the interactive documentation?",
+   "answer": "To make sure FastAPI documents your custom HTML response correctly in OpenAPI and the interactive documentation (with `text/html`), you should pass `HTMLResponse` to the `response_class` parameter of your *path operation decorator* [1][2].\n\nYou can do this in two ways:\n\n1. **Returning a string directly:**\n   Pass `response_class=HTMLResponse` in the path operation decorator and return the HTML content as a string [2]:\n\n   ```python\n   from fastapi import FastAPI\n   from fastapi.responses import HTMLResponse\n\n   app = FastAPI()\n\n\n   @app.get(\"/items/\", response_class=HTMLResponse)\n   async def read_items():\n       return \"\"\"\n       <html>\n           <head>\n               <title>Some HTML in here</title>\n           </head>\n           <body>\n               <h1>Look ma! HTML!</h1>\n           </body>\n       </html>\n       \"\"\"\n   ```\n\n2. **Returning an `HTMLResponse` object directly:**\n   If your function returns an `HTMLResponse` object (or calls a helper function that returns a `Response`), you should still include `response_class=HTMLResponse` in the decorator so FastAPI knows how to document it as `text/html` in OpenAPI and the interactive docs [1]. \n\n   *Note:* If you only return an `HTMLResponse` directly without specifying `response_class=HTMLResponse` in the decorator, the response will work, but it won't be documented in OpenAPI or visible in the automatic interactive documentation [3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/custom-response.md",
+     "chunk_id": 134,
+     "score": 0.7741878263410281
+    },
+    {
+     "path": "advanced/custom-response.md",
+     "chunk_id": 131,
+     "score": 0.7129169702529907
+    },
+    {
+     "path": "advanced/custom-response.md",
+     "chunk_id": 132,
+     "score": 0.6918226068125614
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1137,
+     "score": 0.6765453815460205
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1140,
+     "score": 0.6618131995201111
+    }
+   ],
+   "llm_ms": 331465,
+   "input_tokens": 1569,
+   "output_tokens": 325,
+   "cached": true,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q052",
+   "kind": "unanswerable",
+   "lang": "es",
+   "question": "¿Cuál es el procedimiento exacto para desplegar una aplicación de FastAPI en AWS Lambda usando Serverless Framework?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "deployment/fastapicloud.md",
+     "chunk_id": 834,
+     "score": 0.589000326722853
+    },
+    {
+     "path": "tutorial/first-steps.md",
+     "chunk_id": 1563,
+     "score": 0.5727083170972843
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1145,
+     "score": 0.5687115361902578
+    },
+    {
+     "path": "deployment/index.md",
+     "chunk_id": 864,
+     "score": 0.5554855035390113
+    },
+    {
+     "path": "deployment/cloud.md",
+     "chunk_id": 745,
+     "score": 0.5491515561685433
+    }
+   ],
+   "llm_ms": 187808,
+   "input_tokens": 1210,
+   "output_tokens": 26,
+   "cached": true
+  },
+  {
+   "id": "q053",
+   "kind": "unanswerable",
+   "lang": "es",
+   "question": "¿Cómo puedo integrar autenticación con Firebase Auth en lugar de usar OAuth2 nativo en FastAPI?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1929,
+     "score": 0.5967448113408583
+    },
+    {
+     "path": "features.md",
+     "chunk_id": 954,
+     "score": 0.5852711651214071
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1927,
+     "score": 0.5833175107822579
+    },
+    {
+     "path": "tutorial/security/simple-oauth2.md",
+     "chunk_id": 2040,
+     "score": 0.5829714884144965
+    },
+    {
+     "path": "how-to/authentication-error-status-code.md",
+     "chunk_id": 978,
+     "score": 0.578456317094346
+    }
+   ],
+   "llm_ms": 26606,
+   "input_tokens": 2000,
+   "output_tokens": 26,
+   "cached": true
+  },
+  {
+   "id": "q055",
+   "kind": "unanswerable",
+   "lang": "es",
+   "question": "¿Qué pasos debo seguir para conectar FastAPI con un clúster de Apache Kafka y consumir mensajes en tiempo real?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "deployment/fastapicloud.md",
+     "chunk_id": 834,
+     "score": 0.49008107303606585
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 810,
+     "score": 0.48770040346977783
+    },
+    {
+     "path": "tutorial/first-steps.md",
+     "chunk_id": 1553,
+     "score": 0.4778229620667741
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 814,
+     "score": 0.47214755747943427
+    },
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 871,
+     "score": 0.4649794420612199
+    }
+   ],
+   "llm_ms": 58627,
+   "input_tokens": 1653,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q057",
+   "kind": "unanswerable",
+   "lang": "en",
+   "question": "What is the best way to connect FastAPI with a Redis cluster for caching session data?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "tutorial/sql-databases.md",
+     "chunk_id": 2126,
+     "score": 0.5678294639485765
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 810,
+     "score": 0.5353614687919617
+    },
+    {
+     "path": "tutorial/sql-databases.md",
+     "chunk_id": 2127,
+     "score": 0.5262480974197388
+    },
+    {
+     "path": "advanced/response-cookies.md",
+     "chunk_id": 293,
+     "score": 0.5172046710726824
+    },
+    {
+     "path": "advanced/websockets.md",
+     "chunk_id": 653,
+     "score": 0.5080798864364624
+    }
+   ],
+   "llm_ms": 1968,
+   "input_tokens": 1751,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q058",
+   "kind": "unanswerable",
+   "lang": "en",
+   "question": "How do I configure Prometheus metrics export directly inside my FastAPI application?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 262,
+     "score": 0.6469433307647705
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 263,
+     "score": 0.6401347732463626
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 259,
+     "score": 0.6127529375104356
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 260,
+     "score": 0.5879318363707173
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 261,
+     "score": 0.5676578283309937
+    }
+   ],
+   "llm_ms": 9509,
+   "input_tokens": 1568,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q060",
+   "kind": "multi",
+   "lang": "en",
+   "question": "How can I define a model that includes both a validated web address field and a collection for unique keywords that avoids duplicates?",
+   "answer": "To define a Pydantic model with a validated web address field and a collection for unique keywords that avoids duplicates, you can use `HttpUrl` from Pydantic for the web address validation and Python's `set[str]` type for the unique keywords collection [1][4].\n\nHere is an example based on the documentation:\n\n```python\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel, HttpUrl\n\napp = FastAPI()\n\n\nclass Image(BaseModel):\n    url: HttpUrl\n    name: str\n\n\nclass Item(BaseModel):\n    name: str\n    description: str | None = None\n    price: float\n    tax: float | None = None\n    tags: set[str] = set()  # Set type ensures unique items\n    image: Image | None = None  # Contains HttpUrl validation\n```\n\nKey points from the documentation:\n* **Validated Web Address:** By declaring a field with Pydantic's `HttpUrl` type, the input string is checked to ensure it is a valid URL and documented as such in JSON Schema / OpenAPI [4].\n* **Unique Keywords Collection:** Declaring a field with the `set[str]` type ensures that even if incoming data contains duplicate elements, FastAPI/Pydantic will automatically convert it into a set of unique items [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/body-nested-models.md",
+     "chunk_id": 1342,
+     "score": 0.4750871956348419
+    },
+    {
+     "path": "tutorial/extra-models.md",
+     "chunk_id": 1536,
+     "score": 0.4454396963119507
+    },
+    {
+     "path": "tutorial/sql-databases.md",
+     "chunk_id": 2154,
+     "score": 0.4437091018980215
+    },
+    {
+     "path": "tutorial/body-nested-models.md",
+     "chunk_id": 1345,
+     "score": 0.43054938316345215
+    },
+    {
+     "path": "tutorial/query-param-models.md",
+     "chunk_id": 1735,
+     "score": 0.42998605966567993
+    }
+   ],
+   "llm_ms": 3737,
+   "input_tokens": 1936,
+   "output_tokens": 281,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q061",
+   "kind": "multi",
+   "lang": "es",
+   "question": "¿Cómo se estructuran los datos al enviar múltiples objetos en formato JSON Lines y de qué manera se implementa el flujo usando yield en una ruta de FastAPI?",
+   "answer": "En el formato **JSON Lines**, los datos se estructuran enviando **un objeto JSON por línea** [4]. A diferencia de un array de JSON tradicional (equivalente a una lista de Python):\n* No están envueltos en corchetes (`[]`) [4].\n* No están separados por comas (`,`) [4].\n* Están separados por un carácter de nueva línea [4].\n* El tipo de contenido de la respuesta (*Content Type*) es `application/jsonl` [4].\n\nEjemplo del cuerpo de una respuesta en formato JSON Lines:\n```json\n{\"name\": \"Plumbus\", \"description\": \"A multi-purpose household device.\"}\n{\"name\": \"Portal Gun\", \"description\": \"A portal opening device.\"}\n{\"name\": \"Meeseeks Box\", \"description\": \"A box that summons a Meeseeks.\"}\n```\n*(Nota: si los objetos contienen saltos de línea en su contenido, estos se representan mediante saltos de línea escapados `\\n` [4]).*\n\n---\n\n### Implementación del flujo usando `yield` en FastAPI\n\nPara implementar la transmisión continua (*stream*) de estos datos con FastAPI, en lugar de usar `return` en la función de la operación de ruta (*path operation function*), utilizas la palabra clave **`yield`** para producir cada elemento progresivamente [1].\n\nPuedes implementar la ruta tanto en funciones asíncronas (`async def`) como en funciones sincrónicas (`def`), y puedes anotar el tipo de retorno con `AsyncIterable[T]` o `Iterable[T]` respectivamente [1].\n\n#### Ejemplo de código:\n\n```python\nfrom collections.abc import AsyncIterable, Iterable\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass Item(BaseModel):\n    name: str\n    description: str | None\n\nitems = [\n    Item(name=\"Plumbus\", description=\"A multi-purpose household device.\"),\n    Item(name=\"Portal Gun\", description=\"A portal opening device.\"),\n    Item(name=\"Meeseeks Box\", description=\"A box that summons a Meeseeks.\"),\n]\n\n# Implementación asíncrona con anotación de tipo\n@app.get(\"/items/stream\")\nasync def stream_items() -> AsyncIterable[Item]:\n    for item in items:\n        yield item\n\n# Implementación sincrónica con anotación de tipo\n@app.get(\"/items/stream-no-async\")\ndef stream_items_no_async() -> Iterable[Item]:\n    for item in items:\n        yield item\n\n# Implementación asíncrona sin anotación de tipo\n@app.get(\"/items/stream-no-annotation\")\nasync def stream_items_no_annotation():\n    for item in items:\n        yield item\n```\n\n#### Aspectos clave del tipo de retorno:\n* **Con anotación de tipo (`AsyncIterable[Item]` / `Iterable[Item]`):** FastAPI usará el tipo declarado para validar, documentar en OpenAPI, filtrar y serializar los datos con Pydantic [2]. Esto además ofrece un rendimiento mayor ya que Pydantic realiza la serialización en Rust [2].\n* **Sin anotación de tipo:** Puedes omitir el tipo de retorno y FastAPI utilizará `jsonable_encoder` para convertir los datos a un formato serializable como JSON Lines [5].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/stream-json-lines.md",
+     "chunk_id": 2197,
+     "score": 0.7284133434295861
+    },
+    {
+     "path": "tutorial/stream-json-lines.md",
+     "chunk_id": 2198,
+     "score": 0.6730002554654818
+    },
+    {
+     "path": "tutorial/stream-json-lines.md",
+     "chunk_id": 2194,
+     "score": 0.6713377629115912
+    },
+    {
+     "path": "tutorial/stream-json-lines.md",
+     "chunk_id": 2195,
+     "score": 0.6651765507249223
+    },
+    {
+     "path": "tutorial/stream-json-lines.md",
+     "chunk_id": 2200,
+     "score": 0.6602094578493335
+    }
+   ],
+   "llm_ms": 7725,
+   "input_tokens": 2135,
+   "output_tokens": 727,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q062",
+   "kind": "multi",
+   "lang": "en",
+   "question": "What steps should I take before updating my application to a newer minor version of FastAPI, considering how breaking changes are handled?",
+   "answer": "Based on the provided FastAPI documentation, here are the steps and considerations for upgrading to a newer version:\n\n1. **Understand how versions and breaking changes work:** FastAPI uses Semantic Versioning conventions, where any version below `1.0.0` could potentially add breaking changes [1][3]. Breaking changes and new features are added in \"MINOR\" versions (the middle number, e.g., the `2` in `0.2.3`) [1]. \"PATCH\" versions are strictly reserved for bug fixes and non-breaking changes [1].\n2. **Add tests to your app:** Before upgrading, ensure you have tests for your application [2]. FastAPI makes testing easy thanks to Starlette [2].\n3. **Upgrade and run tests:** Upgrade the FastAPI version to a more recent one and run your tests to make sure all your code works correctly [2].\n4. **Make necessary changes and pass tests:** If any breaking changes affect your app, make the required updates to your code until all your tests pass [2].\n5. **Pin your `fastapi` version:** Once everything works and tests pass, pin your application's `fastapi` dependency to that working version (e.g., `fastapi[standard]>=0.112.0,<0.113.0` or using `==`) [2][4]. Do not pin the version of `starlette`, as FastAPI automatically manages and uses the correct Starlette version [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 900,
+     "score": 0.7342558782405721
+    },
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 901,
+     "score": 0.6843035425038204
+    },
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 898,
+     "score": 0.6254766173802802
+    },
+    {
+     "path": "deployment/versions.md",
+     "chunk_id": 899,
+     "score": 0.6143436018926981
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1139,
+     "score": 0.6020372452173157
+    }
+   ],
+   "llm_ms": 52849,
+   "input_tokens": 1482,
+   "output_tokens": 310,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q063",
+   "kind": "multi",
+   "lang": "es",
+   "question": "¿En qué versiones específicas de FastAPI se introdujo el comportamiento donde el código de salida tras un yield se ejecuta después de enviar la respuesta, y cuándo se añadió el soporte de ámbitos para controlar este momento exacto de ejecución?",
+   "answer": "De acuerdo con la documentación proporcionada:\n\n* **Ejecución del código de salida tras un `yield` después de enviar la respuesta:** \n  * En la versión **0.118.0**, FastAPI revirtió el comportamiento previo para asegurar que el código de salida después de un `yield` se ejecute **después** de enviar la respuesta (previamente este era también el comportamiento antes de la versión 0.106.0) [2][3].\n\n* **Soporte de ámbitos (`scope`) para controlar el momento exacto de ejecución:**\n  * En la versión **0.121.0**, FastAPI añadió el soporte para `Depends(scope=\"function\")` en dependencias con `yield`, permitiendo que el código de salida se ejecute justo después de terminar la *path operation function* (antes de enviar la respuesta), mientras que `Depends(scope=\"request\")` (el valor por defecto) mantiene la ejecución después de enviar la respuesta [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/advanced-dependencies.md",
+     "chunk_id": 65,
+     "score": 0.6260237880356252
+    },
+    {
+     "path": "advanced/advanced-dependencies.md",
+     "chunk_id": 66,
+     "score": 0.6018943786621094
+    },
+    {
+     "path": "advanced/advanced-dependencies.md",
+     "chunk_id": 73,
+     "score": 0.5895116680569461
+    },
+    {
+     "path": "advanced/advanced-dependencies.md",
+     "chunk_id": 72,
+     "score": 0.5835888981819153
+    },
+    {
+     "path": "tutorial/dependencies/dependencies-with-yield.md",
+     "chunk_id": 1471,
+     "score": 0.5645899436122223
+    }
+   ],
+   "llm_ms": 48126,
+   "input_tokens": 1582,
+   "output_tokens": 211,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q064",
+   "kind": "multi",
+   "lang": "en",
+   "question": "How do I handle multiple file uploads efficiently using spooled temporary files in my endpoints?",
+   "answer": "To handle multiple file uploads efficiently using spooled temporary files, you can declare your parameter type as a `list[UploadFile]` (or `Annotated[list[UploadFile], File()]` if adding metadata) [1][2]. \n\nUsing `UploadFile` automatically leverages a spooled temporary file (`SpooledTemporaryFile`), which stores the files in memory up to a maximum size limit and then shifts to disk once that limit is exceeded [3]. This allows your application to handle large files efficiently without consuming all the memory [3].\n\nHere is an example showing how to declare multiple file uploads using `UploadFile` [1][2]:\n\n```python\nfrom typing import Annotated\nfrom fastapi import FastAPI, File, UploadFile\n\napp = FastAPI()\n\n@app.post(\"/uploadfiles/\")\nasync def create_upload_files(\n    files: Annotated[list[UploadFile], File(description=\"Multiple files as UploadFile\")]\n):\n    return {\"filenames\": [file.filename for file in files]}\n```\n\n### Benefits and Methods of `UploadFile`:\n* **Attributes**: Each `UploadFile` object includes metadata such as `filename` and `content_type`, as well as the underlying Python `SpooledTemporaryFile` via the `file` attribute [4].\n* **Async operations**: Because `UploadFile` exposes an asynchronous file-like interface, you can asynchronously read, write, seek, or close the files using `await` (e.g., `contents = await file.read()`) [4].\n\n*Note: Make sure to have `python-multipart` installed in your project, as uploaded files are sent as form data [5].*",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1814,
+     "score": 0.5884497410983012
+    },
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1815,
+     "score": 0.5675708989841292
+    },
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1808,
+     "score": 0.5659740308507709
+    },
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1809,
+     "score": 0.5320842266082764
+    },
+    {
+     "path": "tutorial/request-files.md",
+     "chunk_id": 1805,
+     "score": 0.490683718682862
+    }
+   ],
+   "llm_ms": 54147,
+   "input_tokens": 1980,
+   "output_tokens": 352,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q065",
+   "kind": "multi",
+   "lang": "es",
+   "question": "Qu debo hacer para generar un diccionario solo con los datos que el usuario realmente envio y cuáles son los pasos generales de una actualización parcial?",
+   "answer": "Para generar un diccionario **solo con los datos que el usuario realmente envió** (omitiendo los valores por defecto del modelo), debes usar el parámetro `exclude_unset=True` dentro del método `.model_dump()` del modelo de Pydantic, por ejemplo: `item.model_dump(exclude_unset=True)` [1][3].\n\n---\n\n### Pasos generales para realizar una actualización parcial\n\nDe acuerdo con la documentación de FastAPI, los pasos a seguir son [1]:\n\n1. **(Opcionalmente)** Usar `PATCH` en lugar de `PUT` [1].\n2. **Recuperar los datos almacenados** en la base de datos o almacenamiento [1].\n3. **Colocar esos datos recuperados en un modelo de Pydantic** [1].\n4. **Generar un `dict` sin valores por defecto** desde el modelo de entrada recibido (usando `exclude_unset`) [1]. Esto permite actualizar únicamente los valores asignados por el usuario [1].\n5. **Crear una copia del modelo almacenado** actualizando sus atributos con los cambios parciales recibidos (usando el parámetro `update` en `.model_copy(update=update_data)`) [1][2].\n6. **Convertir el modelo copiado a un formato almacenable** en la base de datos (por ejemplo, utilizando `jsonable_encoder`, el cual asegura la conversión de tipos como `datetime` a `str`) [1].\n7. **Guardar los datos** en la base de datos [1].\n8. **Retornar el modelo actualizado** [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/body-updates.md",
+     "chunk_id": 1366,
+     "score": 0.508701800262717
+    },
+    {
+     "path": "tutorial/body-updates.md",
+     "chunk_id": 1364,
+     "score": 0.45826286326272836
+    },
+    {
+     "path": "tutorial/body-updates.md",
+     "chunk_id": 1362,
+     "score": 0.45664040287961893
+    },
+    {
+     "path": "tutorial/body-updates.md",
+     "chunk_id": 1368,
+     "score": 0.4315850944890045
+    },
+    {
+     "path": "tutorial/body-updates.md",
+     "chunk_id": 1365,
+     "score": 0.4111428717715381
+    }
+   ],
+   "llm_ms": 5209,
+   "input_tokens": 1401,
+   "output_tokens": 345,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q066",
+   "kind": "multi",
+   "lang": "en",
+   "question": "Which HTTP methods should I use when sending a body to my API, and how does FastAPI identify that parameter as a body rather than a path or query parameter?",
+   "answer": "Based on the provided documentation:\n\n### HTTP Methods for Sending a Body\nTo send data in a request body, you should use one of the following HTTP methods:\n* `POST` (the most common) [5]\n* `PUT` [5]\n* `DELETE` [5]\n* `PATCH` [5]\n\n*(Note: Sending a request body with a `GET` request has undefined behavior in specifications, though it is supported by FastAPI for complex/extreme use cases, it is generally discouraged) [5].*\n\n### How FastAPI Identifies a Body Parameter\nWhen parameters are declared in a function, FastAPI recognizes them based on the following rules:\n\n1. **Path Parameter:** If the parameter is declared in the path (path string), it will be taken from the path [1][3].\n2. **Query Parameter:** If the parameter is of a **singular type** (such as `int`, `float`, `str`, `bool`, etc.), it will be interpreted as a query parameter [1].\n3. **Request Body:** If the parameter is declared as a **Pydantic model**, FastAPI will interpret it as a request body [1][3].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1385,
+     "score": 0.7501772939947493
+    },
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1379,
+     "score": 0.7299891275173959
+    },
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1384,
+     "score": 0.7285090684890799
+    },
+    {
+     "path": "tutorial/body-multiple-params.md",
+     "chunk_id": 1324,
+     "score": 0.6933108750992504
+    },
+    {
+     "path": "tutorial/body.md",
+     "chunk_id": 1376,
+     "score": 0.6882974095167286
+    }
+   ],
+   "llm_ms": 17498,
+   "input_tokens": 1716,
+   "output_tokens": 248,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q068",
+   "kind": "multi",
+   "lang": "en",
+   "question": "How can I define a custom streaming response class specifically for PNG images, and how is the image data handled in memory to allow iteration?",
+   "answer": "To define a custom streaming response class specifically for PNG images, you can create a custom subclass of `StreamingResponse` and set the `media_type` attribute to `\"image/png\"` [1][2]:\n\n```python\nclass PNGStreamingResponse(StreamingResponse):\n    media_type = \"image/png\"\n```\n\nYou can then pass this class to the `response_class` parameter of your *path operation function* [2]:\n\n```python\n@app.get(\"/image/stream\", response_class=PNGStreamingResponse)\nasync def stream_image() -> AsyncIterable[bytes]:\n    with read_image() as image_file:\n        for chunk in image_file:\n            yield chunk\n```\n\nRegarding how the image data is handled in memory to allow iteration, a binary buffer like `BytesIO` can be used to simulate a file stream from binary image data [2]:\n\n```python\ndef read_image() -> BytesIO:\n    return BytesIO(binary_image)\n```\n\nThe resulting `BytesIO` object can be opened within a `with` context block and iterated over (e.g., using `for chunk in image_file:` yielding chunks, or using `yield from image_file`) [2].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 530,
+     "score": 0.7142902825561254
+    },
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 539,
+     "score": 0.691188713645599
+    },
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 548,
+     "score": 0.667625566352176
+    },
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 579,
+     "score": 0.6575893955704393
+    },
+    {
+     "path": "advanced/stream-data.md",
+     "chunk_id": 558,
+     "score": 0.6497859150043676
+    }
+   ],
+   "llm_ms": 3849,
+   "input_tokens": 2051,
+   "output_tokens": 266,
+   "cached": false,
+   "recall@5": 0.5
+  },
+  {
+   "id": "q069",
+   "kind": "unanswerable",
+   "lang": "es",
+   "question": "¿Cuál es la forma recomendada de integrar Supabase Auth para validar tokens JWT en una API de FastAPI?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "tutorial/security/oauth2-jwt.md",
+     "chunk_id": 1988,
+     "score": 0.5938482154336372
+    },
+    {
+     "path": "tutorial/security/first-steps.md",
+     "chunk_id": 1929,
+     "score": 0.592441892173404
+    },
+    {
+     "path": "tutorial/security/oauth2-jwt.md",
+     "chunk_id": 1992,
+     "score": 0.5903098094832671
+    },
+    {
+     "path": "tutorial/security/oauth2-jwt.md",
+     "chunk_id": 1996,
+     "score": 0.585409318531116
+    },
+    {
+     "path": "tutorial/security/oauth2-jwt.md",
+     "chunk_id": 1982,
+     "score": 0.5753254555650736
+    }
+   ],
+   "llm_ms": 2581,
+   "input_tokens": 2276,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q070",
+   "kind": "unanswerable",
+   "lang": "es",
+   "question": "¿Cómo puedo enviar eventos en tiempo real hacia un canal de Pusher desde mis rutas en FastAPI?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 871,
+     "score": 0.44929802417755127
+    },
+    {
+     "path": "tutorial/server-sent-events.md",
+     "chunk_id": 2056,
+     "score": 0.44704827350665854
+    },
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 873,
+     "score": 0.44120926278968087
+    },
+    {
+     "path": "tutorial/server-sent-events.md",
+     "chunk_id": 2059,
+     "score": 0.44006505608558655
+    },
+    {
+     "path": "advanced/openapi-callbacks.md",
+     "chunk_id": 236,
+     "score": 0.4355900287628174
+    }
+   ],
+   "llm_ms": 15861,
+   "input_tokens": 2259,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q071",
+   "kind": "unanswerable",
+   "lang": "en",
+   "question": "What is the recommended approach to send push notifications via Firebase Cloud Messaging inside a FastAPI endpoint?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "deployment/fastapicloud.md",
+     "chunk_id": 834,
+     "score": 0.5554050207138101
+    },
+    {
+     "path": "tutorial/first-steps.md",
+     "chunk_id": 1563,
+     "score": 0.5328084508890922
+    },
+    {
+     "path": "deployment/cloud.md",
+     "chunk_id": 745,
+     "score": 0.5321538765522178
+    },
+    {
+     "path": "index.md",
+     "chunk_id": 1145,
+     "score": 0.5297003704130879
+    },
+    {
+     "path": "tutorial/background-tasks.md",
+     "chunk_id": 1256,
+     "score": 0.5272799009632978
+    }
+   ],
+   "llm_ms": 20485,
+   "input_tokens": 1236,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q072",
+   "kind": "unanswerable",
+   "lang": "en",
+   "question": "How can I integrate Stripe webhooks to process card payments in a FastAPI application?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "advanced/openapi-webhooks.md",
+     "chunk_id": 250,
+     "score": 0.6150276294334167
+    },
+    {
+     "path": "advanced/openapi-webhooks.md",
+     "chunk_id": 249,
+     "score": 0.5576819112680064
+    },
+    {
+     "path": "advanced/openapi-callbacks.md",
+     "chunk_id": 233,
+     "score": 0.5506410270547264
+    },
+    {
+     "path": "advanced/openapi-callbacks.md",
+     "chunk_id": 242,
+     "score": 0.5339361110963765
+    },
+    {
+     "path": "advanced/openapi-callbacks.md",
+     "chunk_id": 236,
+     "score": 0.5189830947528434
+    }
+   ],
+   "llm_ms": 68981,
+   "input_tokens": 2160,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q073",
+   "kind": "unanswerable",
+   "lang": "en",
+   "question": "How do I configure Datadog APM tracing for incoming requests in a FastAPI application?",
+   "answer": "No encontré esto en la documentación de FastAPI que tengo indexada. Prueba reformulando la pregunta o con términos más específicos.",
+   "verdict": "abstained",
+   "hits": [
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 263,
+     "score": 0.592204910749053
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 258,
+     "score": 0.5840563700249528
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 261,
+     "score": 0.5567269491173911
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 262,
+     "score": 0.5497886702355349
+    },
+    {
+     "path": "advanced/opentelemetry.md",
+     "chunk_id": 259,
+     "score": 0.533764763660291
+    }
+   ],
+   "llm_ms": 2267,
+   "input_tokens": 1689,
+   "output_tokens": 26,
+   "cached": false
+  },
+  {
+   "id": "q075",
+   "kind": "multi",
+   "lang": "en",
+   "question": "How does Docker's layer caching mechanism affect the build time, and what determines how long a container stays running?",
+   "answer": "Based on the provided documentation:\n\n### Effect of Docker's Layer Caching Mechanism on Build Time\n* **Incremental building & Cache reuse:** Docker builds container images incrementally layer by layer. If a file has not changed since the last build, Docker reuses the cached layer instead of copying the file again and recreating the layer from scratch [1].\n* **Cascading cache benefit:** Reusing the cache for a step (like copying only the `requirements.txt` file first) allows Docker to use the cache for subsequent steps, such as installing dependencies (`RUN pip install ...`) [1].\n* **Time savings:** Because downloading and installing package dependencies can take minutes, reusing the cache reduces this process to seconds at most, significantly saving accumulated build time during development [1][3].\n* **Instruction ordering:** Placing files that change most frequently (like the `./app` code directory) near the end of the `Dockerfile` optimizes build times, as steps following modified files will not be able to use the cache [2][3][4].\n\n### What Determines How Long a Container Stays Running\n* **Main Process Status:** A container runs as long as its **main process** (the command or program specified to run upon startup) is running [5]. \n* A container must have **at least one running process**; if the main process stops, the container stops [5].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 813,
+     "score": 0.6100715580603947
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 814,
+     "score": 0.49699088949019465
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 810,
+     "score": 0.48436886072158813
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 831,
+     "score": 0.4324552376541645
+    },
+    {
+     "path": "deployment/docker.md",
+     "chunk_id": 805,
+     "score": 0.416128908626503
+    }
+   ],
+   "llm_ms": 7303,
+   "input_tokens": 1766,
+   "output_tokens": 285,
+   "cached": false,
+   "recall@5": 1.0
+  },
+  {
+   "id": "q076",
+   "kind": "multi",
+   "lang": "en",
+   "question": "What is the general goal of putting a web API on a remote server, and what are some ways to accomplish this setup?",
+   "answer": "Based on the provided documentation, the general goal of deploying a web API to a remote server is to make it **available to users** so they can access the application efficiently, securely, continuously, and without disruptions or interruptions [1][2][3]. It involves putting the application on a remote machine with a server program (such as an ASGI server like Uvicorn) that provides good performance and stability, allowing the API to run constantly and use compute resources efficiently [1][2][3][5].\n\nSome ways to accomplish this setup include:\n\n* **Deploying a server yourself:** Setting up a remote machine (cloud server, virtual machine, etc.) using a combination of tools [1][4].\n* **Using a cloud service:** Relying on a service that handles part of the work for you, such as **FastAPI Cloud** [4].\n* **Running an ASGI server directly:** Using an ASGI server program to run your application (e.g., in a container or directly on a server). Alternative ASGI servers mentioned include **Uvicorn**, **Hypercorn**, **Daphne**, and **Granian** [5].\n* **Using a separate program for automated startup:** Employing a separate manager program to ensure the application server (e.g., Uvicorn) starts automatically on server startup without human intervention [1].",
+   "verdict": "answered",
+   "hits": [
+    {
+     "path": "deployment/concepts.md",
+     "chunk_id": 765,
+     "score": 0.5543295475441037
+    },
+    {
+     "path": "deployment/index.md",
+     "chunk_id": 863,
+     "score": 0.5531417955669479
+    },
+    {
+     "path": "deployment/concepts.md",
+     "chunk_id": 760,
+     "score": 0.50183589783846
+    },
+    {
+     "path": "deployment/index.md",
+     "chunk_id": 864,
+     "score": 0.49909180391929553
+    },
+    {
+     "path": "deployment/manually.md",
+     "chunk_id": 873,
+     "score": 0.4928898345234549
+    }
+   ],
+   "llm_ms": 2985,
+   "input_tokens": 1646,
+   "output_tokens": 277,
+   "cached": false,
+   "recall@5": 1.0
+  }
+ ]
+}
