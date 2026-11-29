@@ -274,7 +274,7 @@ def print_report(summary: dict, records: list[dict]) -> None:
 def main() -> None:
     from ldr.config import get_settings
     from ldr.db import connect
-    from ldr.embed.fastembed_impl import FastembedEmbedder
+    from ldr.embed.factory import make_embedder
     from ldr.evals.run import golden_hash, save
     from ldr.generate.gemini_client import GeminiClient
     from ldr.retrieve.retriever import Retriever
@@ -284,6 +284,10 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=Path("evals/results"))
     parser.add_argument("--cache", type=Path, default=Path(".cache/evals/answers.jsonl"))
     parser.add_argument("--delay", type=float, default=6.0, help="segundos entre llamadas a Gemini")
+    parser.add_argument(
+        "--model",
+        help="modelo de embeddings (por defecto EMBEDDING_MODEL), p. ej. gemini-embedding-2:768",
+    )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     for noisy in ("httpx", "google_genai"):
@@ -305,9 +309,8 @@ def main() -> None:
     cache = AnswerCache(args.cache)
     print(f"{len(items)} preguntas · {STRATEGY}·{MODE} k={K} · {llm.model} · {len(cache)} en caché")
 
-    retriever = Retriever(
-        FastembedEmbedder(settings.embedding_model, settings.models_dir), strategy=STRATEGY
-    )
+    embedder = make_embedder(settings, args.model)
+    retriever = Retriever(embedder, strategy=STRATEGY)
     start = time.perf_counter()
     with connect() as conn:
         run = answer_all(
@@ -333,7 +336,12 @@ def main() -> None:
             "created": created.isoformat(timespec="seconds"),
             "complete": run.complete,
             "golden": {"path": args.golden.as_posix(), "sha256": golden_hash(args.golden)},
-            "config": {"strategy": STRATEGY, "mode": MODE, "k": K},
+            "config": {
+                "strategy": STRATEGY,
+                "mode": MODE,
+                "k": K,
+                "embedding_model": embedder.model_name,
+            },
             "llm_model": llm.model,
             "system_prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12],
             "summary": summary,

@@ -46,7 +46,9 @@ def client(conn, embedder):
 
 def test_ask_streams_sources_then_text_then_metrics(client, conn, embedder) -> None:
     http, _llm = client
-    ingest(conn, [QUERY_DOC, ERRORS_DOC], embedder, ["markdown"])
+    ingest(
+        conn, [QUERY_DOC, ERRORS_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens
+    )
     response = http.post("/ask", json={"question": "how to make a query parameter optional?"})
 
     assert response.status_code == 200
@@ -72,7 +74,7 @@ def test_ask_without_sources_does_not_call_the_llm(client) -> None:
 def test_llm_failure_becomes_an_error_event(client, conn, embedder) -> None:
     http, llm = client
     llm.fail = True
-    ingest(conn, [QUERY_DOC], embedder, ["markdown"])
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
     events = parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text)
 
     assert events[-1][0] == "error"
@@ -90,3 +92,35 @@ def test_ask_without_api_key_is_503(client, embedder) -> None:
     app.dependency_overrides[get_services] = lambda: Services(embedder, None, None)
 
     assert http.post("/ask", json={"question": "valid question"}).status_code == 503
+
+
+def test_rerank_is_refused_when_the_server_has_it_disabled(client) -> None:
+    # En producción no hay reranker: usó ~4 GB de RAM en los evals y tumbaría el servidor.
+    http, llm = client
+    response = http.post("/ask", json={"question": "valid question", "rerank": True})
+
+    assert response.status_code == 400
+    assert llm.calls == 0
+
+
+class DownEmbedder:
+    """Embeddings por API caídos o sin cuota: la búsqueda misma falla antes de llamar al LLM."""
+
+    model_name = "test/down"
+    dim = 64
+
+    def embed_documents(self, items):
+        raise LLMUnavailableError("down")
+
+    def embed_query(self, query):
+        raise LLMUnavailableError("down")
+
+
+def test_search_failure_is_503_not_500(client) -> None:
+    http, llm = client
+    app.dependency_overrides[get_services] = lambda: Services(DownEmbedder(), None, llm)
+
+    response = http.post("/ask", json={"question": "valid question"})
+
+    assert response.status_code == 503
+    assert llm.calls == 0

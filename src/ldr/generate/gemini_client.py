@@ -131,23 +131,30 @@ class GeminiClient:
         return self._with_retries(call)
 
     def _with_retries[T](self, call: Callable[[], T]) -> T:
-        """Reintenta con backoff exponencial con jitter: 1 s, 2 s, ... (± azar).
+        return with_retries(
+            call, model=self.model, max_attempts=self._max_attempts, base_delay=self._base_delay
+        )
 
-        El jitter evita que muchos clientes que fallaron a la vez reintenten todos en el mismo instante.
-        """
-        for attempt in range(1, self._max_attempts + 1):
-            try:
-                return call()
-            except (errors.APIError, httpx.TimeoutException) as exc:
-                retryable, reason = _failure(exc)
-                if not retryable or attempt == self._max_attempts:
-                    raise LLMUnavailableError(
-                        f"Gemini no respondió ({self.model}): {reason}"
-                    ) from exc
-                delay = self._base_delay * 2 ** (attempt - 1) * random.uniform(0.75, 1.25)  # noqa: S311
-                logger.warning("gemini %s, reintento %d en %.1fs", reason, attempt, delay)
-                time.sleep(delay)
-        raise AssertionError("unreachable")
+
+def with_retries[T](
+    call: Callable[[], T], *, model: str, max_attempts: int, base_delay: float
+) -> T:
+    """Reintenta con backoff exponencial con jitter: 1 s, 2 s, ... (± azar).
+
+    El jitter evita que muchos clientes que fallaron a la vez reintenten todos en el mismo instante.
+    La usan el cliente del LLM y el de embeddings: los errores de Gemini son los mismos.
+    """
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return call()
+        except (errors.APIError, httpx.TimeoutException) as exc:
+            retryable, reason = _failure(exc)
+            if not retryable or attempt == max_attempts:
+                raise LLMUnavailableError(f"Gemini no respondió ({model}): {reason}") from exc
+            delay = base_delay * 2 ** (attempt - 1) * random.uniform(0.75, 1.25)  # noqa: S311
+            logger.warning("gemini %s, reintento %d en %.1fs", reason, attempt, delay)
+            time.sleep(delay)
+    raise AssertionError("unreachable")
 
 
 def _prepend(first, rest):

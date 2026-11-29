@@ -4,7 +4,6 @@ from pathlib import Path
 
 import numpy as np
 from fastembed import TextEmbedding
-from tokenizers import Tokenizer
 
 
 @dataclass(frozen=True)
@@ -41,15 +40,6 @@ class FastembedEmbedder:
         # Se carga recién al primer uso: una corrida sin cambios no paga los segundos de carga.
         # La primera vez descarga el modelo a la caché de Hugging Face.
         return TextEmbedding(self.model_name, cache_dir=str(self.cache_dir))
-
-    @cached_property
-    def _tokenizer(self) -> Tokenizer:
-        # El tokenizer del propio modelo (atributo interno de fastembed): los chunks se miden en la misma
-        # unidad en la que el modelo trunca.
-        return self._model.model.tokenizer
-
-    def count_tokens(self, text: str) -> int:
-        return len(self._tokenizer.encode(text, add_special_tokens=False).ids)
 
     def embed_documents(self, items: list[tuple[str, str]]) -> list[np.ndarray]:
         texts = [self.spec.document_template.format(title=t or "none", text=x) for t, x in items]

@@ -14,10 +14,10 @@ from sse_starlette import EventSourceResponse
 from ldr.config import get_settings
 from ldr.db import connect
 from ldr.embed.base import Embedder
-from ldr.embed.fastembed_impl import FastembedEmbedder
+from ldr.embed.factory import make_embedder
 from ldr.generate.answer import answer_events
 from ldr.generate.gemini_client import GeminiClient
-from ldr.generate.llm import LLMClient
+from ldr.generate.llm import LLMClient, LLMUnavailableError
 from ldr.retrieve.rerank import FastembedReranker, Reranker
 from ldr.retrieve.retriever import Mode, Retriever
 
@@ -37,15 +37,19 @@ class Services:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     services = Services(
-        embedder=FastembedEmbedder(settings.embedding_model, settings.models_dir),
-        reranker=FastembedReranker(settings.reranker_model, settings.models_dir),
+        embedder=make_embedder(settings),
+        # Construirlo no carga el modelo (se carga al primer uso), pero si no está habilitado ni existe.
+        reranker=FastembedReranker(settings.reranker_model, settings.models_dir)
+        if settings.rerank_enabled
+        else None,
         llm=GeminiClient(settings.gemini_api_key.get_secret_value(), settings.gemini_model)
         if settings.gemini_api_key
         else None,
     )
-    if settings.warmup_models:
-        # Carga los modelos ahora (unos segundos al arrancar) para que la primera pregunta no los pague:
-        # sin esto, la búsqueda tardaba ~3 s en la primera pregunta y ~50 ms en las siguientes.
+    if settings.warmup_models and not settings.embedding_model.startswith("gemini-"):
+        # Carga el modelo local ahora (unos segundos al arrancar) para que la primera pregunta no lo
+        # pague: sin esto, la búsqueda tardaba ~3 s en la primera pregunta y ~50 ms en las siguientes.
+        # Con embeddings por API no hay nada que cargar, y el warmup gastaría un request de cuota.
         services.embedder.embed_query("warmup")
     app.state.services = services
     yield
@@ -103,12 +107,21 @@ def ask(
     """
     if services.llm is None:
         raise HTTPException(503, "GEMINI_API_KEY no está configurada")
+    if body.rerank and services.reranker is None:
+        raise HTTPException(400, "El reranker no está habilitado en este servidor")
     retriever = Retriever(
         services.embedder,
         strategy=body.strategy,
         reranker=services.reranker if body.rerank else None,
     )
     start = time.perf_counter()
-    hits = retriever.search(conn, body.question, mode=body.mode, k=body.k)
+    try:
+        hits = retriever.search(conn, body.question, mode=body.mode, k=body.k)
+    except LLMUnavailableError as exc:
+        # Con embeddings por API, buscar también depende de Gemini (cuota, caídas).
+        logging.getLogger(__name__).error("búsqueda falló: %s", exc)
+        raise HTTPException(
+            503, "La búsqueda no está disponible ahora. Intenta en un momento."
+        ) from exc
     retrieval_ms = (time.perf_counter() - start) * 1000
     return EventSourceResponse(answer_events(services.llm, body.question, hits, retrieval_ms))

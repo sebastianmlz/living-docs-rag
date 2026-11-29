@@ -63,9 +63,6 @@ class CachedQueryEmbedder:
         self.dim = inner.dim
         self._cache: dict[str, np.ndarray] = {}
 
-    def count_tokens(self, text: str) -> int:
-        return self.inner.count_tokens(text)
-
     def embed_documents(self, items: list[tuple[str, str]]) -> list[np.ndarray]:
         return self.inner.embed_documents(items)
 
@@ -157,21 +154,30 @@ def print_table(results: list[dict]) -> None:
 def main() -> None:
     from ldr.config import get_settings
     from ldr.db import connect
-    from ldr.embed.fastembed_impl import FastembedEmbedder
+    from ldr.embed.factory import make_embedder
     from ldr.retrieve.rerank import FastembedReranker
 
     parser = argparse.ArgumentParser(description="Mide el retriever con el golden set")
     parser.add_argument("--golden", type=Path, default=Path("evals/golden/golden.jsonl"))
     parser.add_argument("--out-dir", type=Path, default=Path("evals/results"))
-    parser.add_argument("--only", help="solo las configuraciones cuyo nombre contenga esto")
+    parser.add_argument(
+        "--only",
+        help="solo las configuraciones cuyo nombre contenga esto (o solo esa, si es un nombre exacto)",
+    )
+    parser.add_argument(
+        "--model",
+        help="modelo de embeddings (por defecto EMBEDDING_MODEL), p. ej. gemini-embedding-2:768",
+    )
     args = parser.parse_args()
 
     settings = get_settings()
     items = load(args.golden)
-    configs = [c for c in CONFIGS if not args.only or args.only in c.name]
+    exact = [c for c in CONFIGS if c.name == args.only]
+    configs = exact or [c for c in CONFIGS if not args.only or args.only in c.name]
     print(f"{len(items)} preguntas · {len(configs)} configuraciones · golden {args.golden}")
 
-    embedder = CachedQueryEmbedder(FastembedEmbedder(settings.embedding_model, settings.models_dir))
+    embedder = CachedQueryEmbedder(make_embedder(settings, args.model))
+    print(f"embeddings: {embedder.model_name}")
     start = time.perf_counter()
     for item in items:  # el embedding de cada pregunta, una vez y medido aparte
         embedder.embed_query(item.question)
@@ -188,7 +194,7 @@ def main() -> None:
         "created": created.isoformat(timespec="seconds"),
         "complete": False,
         "golden": {"path": args.golden.as_posix(), "sha256": golden_hash(args.golden)},
-        "embedding_model": settings.embedding_model,
+        "embedding_model": embedder.model_name,
         "reranker_model": settings.reranker_model,
         "k": K,
         "candidates": Retriever(embedder).candidates,

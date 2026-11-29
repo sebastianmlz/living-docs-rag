@@ -29,7 +29,13 @@ def test_rrf_rewards_agreement_between_rankings() -> None:
 
 
 def test_vector_search_finds_the_relevant_section(conn, embedder) -> None:
-    ingest(conn, [QUERY_DOC, ERRORS_DOC, ROUTING_DOC], embedder, ["markdown"])
+    ingest(
+        conn,
+        [QUERY_DOC, ERRORS_DOC, ROUTING_DOC],
+        embedder,
+        ["markdown"],
+        count_tokens=embedder.count_tokens,
+    )
     hits = Retriever(embedder).search(
         conn, "make a query parameter optional with None", mode="vector"
     )
@@ -39,22 +45,38 @@ def test_vector_search_finds_the_relevant_section(conn, embedder) -> None:
 
 
 def test_lexical_search_matches_exact_identifiers(conn, embedder) -> None:
-    ingest(conn, [QUERY_DOC, ERRORS_DOC, ROUTING_DOC], embedder, ["markdown"])
+    ingest(
+        conn,
+        [QUERY_DOC, ERRORS_DOC, ROUTING_DOC],
+        embedder,
+        ["markdown"],
+        count_tokens=embedder.count_tokens,
+    )
     hits = lexical_search(conn, "how do I use HTTPException?", strategy="markdown")
 
     assert hits[0].path == ERRORS_DOC.path
 
 
 def test_lexical_search_with_only_stopwords_returns_nothing(conn, embedder) -> None:
-    ingest(conn, [QUERY_DOC], embedder, ["markdown"])
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
 
     assert lexical_search(conn, "the of and", strategy="markdown") == []
 
 
 def test_search_filters_strategy_and_deleted_documents(conn, embedder) -> None:
-    ingest(conn, [QUERY_DOC, ERRORS_DOC, ROUTING_DOC], embedder, ["markdown", "recursive"])
     ingest(
-        conn, [QUERY_DOC, ROUTING_DOC], embedder, ["markdown", "recursive"]
+        conn,
+        [QUERY_DOC, ERRORS_DOC, ROUTING_DOC],
+        embedder,
+        ["markdown", "recursive"],
+        count_tokens=embedder.count_tokens,
+    )
+    ingest(
+        conn,
+        [QUERY_DOC, ROUTING_DOC],
+        embedder,
+        ["markdown", "recursive"],
+        count_tokens=embedder.count_tokens,
     )  # ERRORS_DOC se borra
     hits = Retriever(embedder, strategy="recursive", candidates=50).search(
         conn, "HTTPException error", mode="hybrid", k=50

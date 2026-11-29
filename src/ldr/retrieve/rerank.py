@@ -3,11 +3,12 @@
 from dataclasses import replace
 from functools import cached_property
 from pathlib import Path
-from typing import Protocol
-
-from fastembed.rerank.cross_encoder import TextCrossEncoder
+from typing import TYPE_CHECKING, Protocol
 
 from ldr.retrieve.hit import Hit
+
+if TYPE_CHECKING:
+    from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 
 class Reranker(Protocol):
@@ -28,7 +29,11 @@ class FastembedReranker:
         self.cache_dir = cache_dir
 
     @cached_property
-    def _model(self) -> TextCrossEncoder:
+    def _model(self) -> "TextCrossEncoder":
+        # Import diferido: la API importa este módulo (por el Protocol), y en producción, sin reranker,
+        # no debe cargar fastembed ni onnxruntime.
+        from fastembed.rerank.cross_encoder import TextCrossEncoder
+
         return TextCrossEncoder(self.model_name, cache_dir=str(self.cache_dir))
 
     def rerank(self, query: str, hits: list[Hit]) -> list[Hit]:

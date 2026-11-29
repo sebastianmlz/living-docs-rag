@@ -1,0 +1,3037 @@
+{
+ "created": "2026-11-27T16:19:51",
+ "complete": true,
+ "golden": {
+  "path": "evals/golden/golden.jsonl",
+  "sha256": "eccea8609c60"
+ },
+ "embedding_model": "gemini-embedding-2:768",
+ "reranker_model": "BAAI/bge-reranker-v2-m3-int8",
+ "k": 5,
+ "candidates": 20,
+ "embed_query_ms": 472.1,
+ "unreachable_units": {
+  "recursive": [],
+  "markdown": []
+ },
+ "results": [
+  {
+   "config": {
+    "strategy": "markdown",
+    "mode": "vector",
+    "rerank": false,
+    "name": "markdown·vector"
+   },
+   "questions": [
+    {
+     "id": "q001",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7991320615739433,
+     "hits": [
+      {
+       "path": "advanced/path-operation-advanced-configuration.md",
+       "chunk_id": 283,
+       "score": 0.7991320615739433,
+       "units": []
+      },
+      {
+       "path": "advanced/path-operation-advanced-configuration.md",
+       "chunk_id": 282,
+       "score": 0.7703597086453735,
+       "units": [
+        "q001#e1"
+       ]
+      },
+      {
+       "path": "advanced/path-operation-advanced-configuration.md",
+       "chunk_id": 284,
+       "score": 0.7635365724563653,
+       "units": []
+      },
+      {
+       "path": "advanced/path-operation-advanced-configuration.md",
+       "chunk_id": 285,
+       "score": 0.734487338929615,
+       "units": []
+      },
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1386,
+       "score": 0.7247465192667343,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6309297535714575,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.6309297535714575
+     }
+    },
+    {
+     "id": "q002",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8557841350842029,
+     "hits": [
+      {
+       "path": "history-design-future.md",
+       "chunk_id": 974,
+       "score": 0.8557841350842029,
+       "units": [
+        "q002#e1",
+        "q002#e2"
+       ]
+      },
+      {
+       "path": "alternatives.md",
+       "chunk_id": 692,
+       "score": 0.7938870287100909,
+       "units": []
+      },
+      {
+       "path": "alternatives.md",
+       "chunk_id": 693,
+       "score": 0.7884492386983717,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1147,
+       "score": 0.7826906883371171,
+       "units": []
+      },
+      {
+       "path": "alternatives.md",
+       "chunk_id": 690,
+       "score": 0.7650446455433859,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q003",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.8051322930893606,
+     "hits": [
+      {
+       "path": "advanced/wsgi.md",
+       "chunk_id": 656,
+       "score": 0.8051322930893606,
+       "units": [
+        "q003#e1"
+       ]
+      },
+      {
+       "path": "advanced/wsgi.md",
+       "chunk_id": 657,
+       "score": 0.7259886918094893,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1133,
+       "score": 0.7088841893949057,
+       "units": []
+      },
+      {
+       "path": "advanced/middleware.md",
+       "chunk_id": 214,
+       "score": 0.6924646107097103,
+       "units": []
+      },
+      {
+       "path": "advanced/sub-applications.md",
+       "chunk_id": 593,
+       "score": 0.6851248708144073,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q004",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7887364575578999,
+     "hits": [
+      {
+       "path": "advanced/response-change-status-code.md",
+       "chunk_id": 289,
+       "score": 0.7887364575578999,
+       "units": [
+        "q004#e1"
+       ]
+      },
+      {
+       "path": "advanced/response-change-status-code.md",
+       "chunk_id": 288,
+       "score": 0.7650725665559421,
+       "units": []
+      },
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1888,
+       "score": 0.7379989531634708,
+       "units": []
+      },
+      {
+       "path": "advanced/additional-status-codes.md",
+       "chunk_id": 46,
+       "score": 0.7201445436305812,
+       "units": []
+      },
+      {
+       "path": "tutorial/path-operation-configuration.md",
+       "chunk_id": 1674,
+       "score": 0.712793477677134,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q005",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7734467466334387,
+     "hits": [
+      {
+       "path": "advanced/additional-status-codes.md",
+       "chunk_id": 46,
+       "score": 0.7734467466334387,
+       "units": [
+        "q005#e1"
+       ]
+      },
+      {
+       "path": "advanced/response-change-status-code.md",
+       "chunk_id": 288,
+       "score": 0.7519984536176704,
+       "units": []
+      },
+      {
+       "path": "advanced/response-change-status-code.md",
+       "chunk_id": 289,
+       "score": 0.749527476601278,
+       "units": []
+      },
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1888,
+       "score": 0.7323840042238263,
+       "units": []
+      },
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1889,
+       "score": 0.7154806595467735,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q006",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7690008831625623,
+     "hits": [
+      {
+       "path": "advanced/generate-clients.md",
+       "chunk_id": 188,
+       "score": 0.7690008831625623,
+       "units": [
+        "q006#e1"
+       ]
+      },
+      {
+       "path": "advanced/generate-clients.md",
+       "chunk_id": 197,
+       "score": 0.7434752536835312,
+       "units": []
+      },
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1382,
+       "score": 0.7295366862911726,
+       "units": []
+      },
+      {
+       "path": "advanced/generate-clients.md",
+       "chunk_id": 196,
+       "score": 0.7243636386177781,
+       "units": []
+      },
+      {
+       "path": "advanced/generate-clients.md",
+       "chunk_id": 190,
+       "score": 0.7213273937670944,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q007",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7392645102520407,
+     "hits": [
+      {
+       "path": "advanced/templates.md",
+       "chunk_id": 606,
+       "score": 0.7392645102520407,
+       "units": [
+        "q007#e1"
+       ]
+      },
+      {
+       "path": "advanced/templates.md",
+       "chunk_id": 605,
+       "score": 0.6700927424652724,
+       "units": []
+      },
+      {
+       "path": "advanced/behind-a-proxy.md",
+       "chunk_id": 108,
+       "score": 0.6659116744995306,
+       "units": []
+      },
+      {
+       "path": "advanced/behind-a-proxy.md",
+       "chunk_id": 107,
+       "score": 0.6451668854652948,
+       "units": []
+      },
+      {
+       "path": "tutorial/path-params.md",
+       "chunk_id": 1710,
+       "score": 0.6427513233568312,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q008",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7954768423310362,
+     "hits": [
+      {
+       "path": "tutorial/dependencies/index.md",
+       "chunk_id": 1494,
+       "score": 0.7954768423310362,
+       "units": [
+        "q008#e1"
+       ]
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 712,
+       "score": 0.7810053331558874,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 732,
+       "score": 0.7684999337345618,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 733,
+       "score": 0.7600578117646395,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 711,
+       "score": 0.7453414694122136,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q009",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7992916105066924,
+     "hits": [
+      {
+       "path": "how-to/custom-request-and-route.md",
+       "chunk_id": 1035,
+       "score": 0.7992916105066924,
+       "units": [
+        "q009#e1"
+       ]
+      },
+      {
+       "path": "tutorial/handling-errors.md",
+       "chunk_id": 1608,
+       "score": 0.7617787689901755,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-request-and-route.md",
+       "chunk_id": 1036,
+       "score": 0.754397257376434,
+       "units": []
+      },
+      {
+       "path": "tutorial/handling-errors.md",
+       "chunk_id": 1604,
+       "score": 0.7211646563796141,
+       "units": []
+      },
+      {
+       "path": "tutorial/handling-errors.md",
+       "chunk_id": 1610,
+       "score": 0.7050874546431183,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q010",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.823802485210008,
+     "hits": [
+      {
+       "path": "tutorial/header-param-models.md",
+       "chunk_id": 1620,
+       "score": 0.823802485210008,
+       "units": [
+        "q010#e1"
+       ]
+      },
+      {
+       "path": "tutorial/header-param-models.md",
+       "chunk_id": 1616,
+       "score": 0.7603821074622474,
+       "units": []
+      },
+      {
+       "path": "tutorial/header-param-models.md",
+       "chunk_id": 1615,
+       "score": 0.7358284744347356,
+       "units": []
+      },
+      {
+       "path": "tutorial/header-param-models.md",
+       "chunk_id": 1617,
+       "score": 0.7237360363805891,
+       "units": []
+      },
+      {
+       "path": "tutorial/header-param-models.md",
+       "chunk_id": 1619,
+       "score": 0.7206539849559599,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q011",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7352415042827772,
+     "hits": [
+      {
+       "path": "tutorial/middleware.md",
+       "chunk_id": 1666,
+       "score": 0.7352415042827772,
+       "units": [
+        "q011#e1"
+       ]
+      },
+      {
+       "path": "how-to/custom-request-and-route.md",
+       "chunk_id": 1038,
+       "score": 0.7174002605914448,
+       "units": []
+      },
+      {
+       "path": "tutorial/middleware.md",
+       "chunk_id": 1665,
+       "score": 0.7121135764054426,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-request-and-route.md",
+       "chunk_id": 1037,
+       "score": 0.6903748100772724,
+       "units": []
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 261,
+       "score": 0.634919022756717,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q012",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7533528216727211,
+     "hits": [
+      {
+       "path": "tutorial/encoder.md",
+       "chunk_id": 1510,
+       "score": 0.7533528216727211,
+       "units": [
+        "q012#e1"
+       ]
+      },
+      {
+       "path": "tutorial/encoder.md",
+       "chunk_id": 1509,
+       "score": 0.7406223835416436,
+       "units": []
+      },
+      {
+       "path": "advanced/response-directly.md",
+       "chunk_id": 301,
+       "score": 0.6936708285838331,
+       "units": []
+      },
+      {
+       "path": "tutorial/extra-data-types.md",
+       "chunk_id": 1517,
+       "score": 0.6809081904721181,
+       "units": []
+      },
+      {
+       "path": "tutorial/encoder.md",
+       "chunk_id": 1511,
+       "score": 0.678217964597542,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q013",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.8055190311625159,
+     "hits": [
+      {
+       "path": "tutorial/schema-extra-example.md",
+       "chunk_id": 1907,
+       "score": 0.8055190311625159,
+       "units": [
+        "q013#e1"
+       ]
+      },
+      {
+       "path": "tutorial/schema-extra-example.md",
+       "chunk_id": 1912,
+       "score": 0.7531662885148923,
+       "units": []
+      },
+      {
+       "path": "tutorial/schema-extra-example.md",
+       "chunk_id": 1908,
+       "score": 0.7429415447220543,
+       "units": []
+      },
+      {
+       "path": "tutorial/schema-extra-example.md",
+       "chunk_id": 1909,
+       "score": 0.740461689371407,
+       "units": []
+      },
+      {
+       "path": "tutorial/schema-extra-example.md",
+       "chunk_id": 1904,
+       "score": 0.7389358593301993,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q014",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8093548317398215,
+     "hits": [
+      {
+       "path": "tutorial/metadata.md",
+       "chunk_id": 1659,
+       "score": 0.8093548317398215,
+       "units": [
+        "q014#e1"
+       ]
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1017,
+       "score": 0.7362801969599492,
+       "units": []
+      },
+      {
+       "path": "how-to/configure-swagger-ui.md",
+       "chunk_id": 990,
+       "score": 0.7303070680640611,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1007,
+       "score": 0.7232009997364995,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1141,
+       "score": 0.7200843858668587,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q015",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7949856741679721,
+     "hits": [
+      {
+       "path": "async.md",
+       "chunk_id": 727,
+       "score": 0.7949856741679721,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 712,
+       "score": 0.7838574414295751,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 728,
+       "score": 0.7513648791881097,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 711,
+       "score": 0.7377866668217126,
+       "units": []
+      },
+      {
+       "path": "async.md",
+       "chunk_id": 732,
+       "score": 0.7214288066540315,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.0,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 0.0,
+      "precision@3": 0.0,
+      "ndcg@3": 0.0,
+      "recall@5": 0.0,
+      "precision@5": 0.0,
+      "ndcg@5": 0.0
+     }
+    },
+    {
+     "id": "q016",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7866182541760787,
+     "hits": [
+      {
+       "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+       "chunk_id": 1074,
+       "score": 0.7866182541760787,
+       "units": [
+        "q016#e1"
+       ]
+      },
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 902,
+       "score": 0.753608257868859,
+       "units": []
+      },
+      {
+       "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+       "chunk_id": 1081,
+       "score": 0.7449757000760615,
+       "units": []
+      },
+      {
+       "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+       "chunk_id": 1077,
+       "score": 0.7415815571741055,
+       "units": []
+      },
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 899,
+       "score": 0.7198614311135988,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q017",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.795762860017347,
+     "hits": [
+      {
+       "path": "tutorial/frontend.md",
+       "chunk_id": 1578,
+       "score": 0.795762860017347,
+       "units": [
+        "q017#e1"
+       ]
+      },
+      {
+       "path": "tutorial/frontend.md",
+       "chunk_id": 1579,
+       "score": 0.7671218751233562,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1015,
+       "score": 0.7130724191665649,
+       "units": []
+      },
+      {
+       "path": "tutorial/static-files.md",
+       "chunk_id": 2184,
+       "score": 0.7068048263090679,
+       "units": []
+      },
+      {
+       "path": "tutorial/frontend.md",
+       "chunk_id": 1580,
+       "score": 0.7065890467097531,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q018",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7236813432306429,
+     "hits": [
+      {
+       "path": "advanced/events.md",
+       "chunk_id": 164,
+       "score": 0.7236813432306429,
+       "units": [
+        "q018#e1"
+       ]
+      },
+      {
+       "path": "advanced/events.md",
+       "chunk_id": 165,
+       "score": 0.6998127043584235,
+       "units": []
+      },
+      {
+       "path": "advanced/events.md",
+       "chunk_id": 168,
+       "score": 0.684454666766186,
+       "units": []
+      },
+      {
+       "path": "deployment/concepts.md",
+       "chunk_id": 773,
+       "score": 0.6617948623194332,
+       "units": []
+      },
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 457,
+       "score": 0.654573628015326,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q019",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7231931127519803,
+     "hits": [
+      {
+       "path": "how-to/conditional-openapi.md",
+       "chunk_id": 982,
+       "score": 0.7231931127519803,
+       "units": [
+        "q019#e1"
+       ]
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 950,
+       "score": 0.6581635867456174,
+       "units": []
+      },
+      {
+       "path": "tutorial/security/first-steps.md",
+       "chunk_id": 1925,
+       "score": 0.6579119939595003,
+       "units": []
+      },
+      {
+       "path": "tutorial/path-params.md",
+       "chunk_id": 1714,
+       "score": 0.6541250370519921,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1137,
+       "score": 0.6504347086989924,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q020",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.844581859731703,
+     "hits": [
+      {
+       "path": "deployment/server-workers.md",
+       "chunk_id": 887,
+       "score": 0.844581859731703,
+       "units": []
+      },
+      {
+       "path": "deployment/server-workers.md",
+       "chunk_id": 886,
+       "score": 0.8227945566178829,
+       "units": [
+        "q020#e1"
+       ]
+      },
+      {
+       "path": "deployment/server-workers.md",
+       "chunk_id": 894,
+       "score": 0.8063783068592629,
+       "units": []
+      },
+      {
+       "path": "deployment/server-workers.md",
+       "chunk_id": 890,
+       "score": 0.8057528519791471,
+       "units": []
+      },
+      {
+       "path": "deployment/server-workers.md",
+       "chunk_id": 891,
+       "score": 0.8032980678501623,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6309297535714575,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.6309297535714575
+     }
+    },
+    {
+     "id": "q021",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7737515242396024,
+     "hits": [
+      {
+       "path": "alternatives.md",
+       "chunk_id": 691,
+       "score": 0.7737515242396024,
+       "units": []
+      },
+      {
+       "path": "python-types.md",
+       "chunk_id": 1183,
+       "score": 0.7718320760927164,
+       "units": [
+        "q021#e1"
+       ]
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 958,
+       "score": 0.7641804727154632,
+       "units": []
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 957,
+       "score": 0.7467773262527845,
+       "units": []
+      },
+      {
+       "path": "tutorial/path-params.md",
+       "chunk_id": 1716,
+       "score": 0.7441359481325388,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6309297535714575,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.6309297535714575
+     }
+    },
+    {
+     "id": "q022",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8274934949740058,
+     "hits": [
+      {
+       "path": "project-generation.md",
+       "chunk_id": 1159,
+       "score": 0.8274934949740058,
+       "units": []
+      },
+      {
+       "path": "project-generation.md",
+       "chunk_id": 1158,
+       "score": 0.7948082700943495,
+       "units": [
+        "q022#e1"
+       ]
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1148,
+       "score": 0.7313979632623535,
+       "units": []
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 956,
+       "score": 0.7138213346643646,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1121,
+       "score": 0.7099975904825415,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6309297535714575,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.6309297535714575
+     }
+    },
+    {
+     "id": "q023",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7650258260996352,
+     "hits": [
+      {
+       "path": "tutorial/security/simple-oauth2.md",
+       "chunk_id": 2027,
+       "score": 0.7650258260996352,
+       "units": []
+      },
+      {
+       "path": "tutorial/security/simple-oauth2.md",
+       "chunk_id": 2024,
+       "score": 0.7612823986243434,
+       "units": []
+      },
+      {
+       "path": "tutorial/security/first-steps.md",
+       "chunk_id": 1926,
+       "score": 0.7076271002070682,
+       "units": []
+      },
+      {
+       "path": "advanced/security/oauth2-scopes.md",
+       "chunk_id": 398,
+       "score": 0.7052653852263636,
+       "units": []
+      },
+      {
+       "path": "tutorial/request-form-models.md",
+       "chunk_id": 1823,
+       "score": 0.7042107363752111,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.0,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 0.0,
+      "precision@3": 0.0,
+      "ndcg@3": 0.0,
+      "recall@5": 0.0,
+      "precision@5": 0.0,
+      "ndcg@5": 0.0
+     }
+    },
+    {
+     "id": "q024",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8285476360974408,
+     "hits": [
+      {
+       "path": "tutorial/cookie-param-models.md",
+       "chunk_id": 1394,
+       "score": 0.8285476360974408,
+       "units": [
+        "q024#e1"
+       ]
+      },
+      {
+       "path": "tutorial/cookie-param-models.md",
+       "chunk_id": 1395,
+       "score": 0.7724364182125688,
+       "units": []
+      },
+      {
+       "path": "tutorial/query-param-models.md",
+       "chunk_id": 1734,
+       "score": 0.7353967235674748,
+       "units": []
+      },
+      {
+       "path": "tutorial/cookie-param-models.md",
+       "chunk_id": 1392,
+       "score": 0.729544310068031,
+       "units": []
+      },
+      {
+       "path": "tutorial/request-form-models.md",
+       "chunk_id": 1824,
+       "score": 0.7157859802246908,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q025",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7992507335620984,
+     "hits": [
+      {
+       "path": "tutorial/dependencies/classes-as-dependencies.md",
+       "chunk_id": 1436,
+       "score": 0.7992507335620984,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/classes-as-dependencies.md",
+       "chunk_id": 1435,
+       "score": 0.7908277275912441,
+       "units": [
+        "q025#e1"
+       ]
+      },
+      {
+       "path": "tutorial/dependencies/classes-as-dependencies.md",
+       "chunk_id": 1434,
+       "score": 0.7732643413979693,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/classes-as-dependencies.md",
+       "chunk_id": 1429,
+       "score": 0.7611567177801604,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/classes-as-dependencies.md",
+       "chunk_id": 1430,
+       "score": 0.7605234779019624,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6309297535714575,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.6309297535714575
+     }
+    },
+    {
+     "id": "q026",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.77706158806362,
+     "hits": [
+      {
+       "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+       "chunk_id": 1441,
+       "score": 0.77706158806362,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+       "chunk_id": 1445,
+       "score": 0.7540174947386504,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+       "chunk_id": 1443,
+       "score": 0.7392335158358337,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+       "chunk_id": 1442,
+       "score": 0.7390233369137583,
+       "units": [
+        "q026#e1"
+       ]
+      },
+      {
+       "path": "tutorial/dependencies/index.md",
+       "chunk_id": 1495,
+       "score": 0.7160337184677894,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.25,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 0.0,
+      "precision@3": 0.0,
+      "ndcg@3": 0.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 0.43067655807339306
+     }
+    },
+    {
+     "id": "q027",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7223467826844083,
+     "hits": [
+      {
+       "path": "tutorial/bigger-applications.md",
+       "chunk_id": 1305,
+       "score": 0.7223467826844083,
+       "units": [
+        "q027#e1"
+       ]
+      },
+      {
+       "path": "tutorial/bigger-applications.md",
+       "chunk_id": 1304,
+       "score": 0.710932432206097,
+       "units": []
+      },
+      {
+       "path": "tutorial/bigger-applications.md",
+       "chunk_id": 1301,
+       "score": 0.7081520905314642,
+       "units": []
+      },
+      {
+       "path": "tutorial/bigger-applications.md",
+       "chunk_id": 1311,
+       "score": 0.692805056477528,
+       "units": []
+      },
+      {
+       "path": "tutorial/bigger-applications.md",
+       "chunk_id": 1310,
+       "score": 0.6865866851520653,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q028",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8031399850758136,
+     "hits": [
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1890,
+       "score": 0.8031399850758136,
+       "units": []
+      },
+      {
+       "path": "reference/status.md",
+       "chunk_id": 1231,
+       "score": 0.7689995489416799,
+       "units": []
+      },
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1889,
+       "score": 0.7643067817685442,
+       "units": []
+      },
+      {
+       "path": "tutorial/response-status-code.md",
+       "chunk_id": 1888,
+       "score": 0.7599788951773805,
+       "units": []
+      },
+      {
+       "path": "advanced/response-change-status-code.md",
+       "chunk_id": 289,
+       "score": 0.7264859345148346,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.0,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 0.0,
+      "precision@3": 0.0,
+      "ndcg@3": 0.0,
+      "recall@5": 0.0,
+      "precision@5": 0.0,
+      "ndcg@5": 0.0
+     }
+    },
+    {
+     "id": "q029",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7406939511043797,
+     "hits": [
+      {
+       "path": "advanced/security/oauth2-scopes.md",
+       "chunk_id": 431,
+       "score": 0.7406939511043797,
+       "units": [
+        "q029#e1"
+       ]
+      },
+      {
+       "path": "tutorial/security/simple-oauth2.md",
+       "chunk_id": 2043,
+       "score": 0.6978805189417754,
+       "units": []
+      },
+      {
+       "path": "tutorial/security/first-steps.md",
+       "chunk_id": 1925,
+       "score": 0.6827734651183659,
+       "units": []
+      },
+      {
+       "path": "advanced/security/oauth2-scopes.md",
+       "chunk_id": 390,
+       "score": 0.6798798180199537,
+       "units": []
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1136,
+       "score": 0.6612287788951998,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q030",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8284687237804983,
+     "hits": [
+      {
+       "path": "deployment/fastapicloud.md",
+       "chunk_id": 835,
+       "score": 0.8284687237804983,
+       "units": [
+        "q030#e1"
+       ]
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1146,
+       "score": 0.8071070690144478,
+       "units": []
+      },
+      {
+       "path": "tutorial/first-steps.md",
+       "chunk_id": 1571,
+       "score": 0.7816496799840946,
+       "units": []
+      },
+      {
+       "path": "deployment/cloud.md",
+       "chunk_id": 745,
+       "score": 0.7788635197214072,
+       "units": []
+      },
+      {
+       "path": "fastapi-people.md",
+       "chunk_id": 935,
+       "score": 0.7656006938698349,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q031",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7127652811880884,
+     "hits": [
+      {
+       "path": "tutorial/path-params-numeric-validations.md",
+       "chunk_id": 1697,
+       "score": 0.7127652811880884,
+       "units": [
+        "q031#e1"
+       ]
+      },
+      {
+       "path": "tutorial/path-params-numeric-validations.md",
+       "chunk_id": 1696,
+       "score": 0.6774396655943391,
+       "units": []
+      },
+      {
+       "path": "tutorial/extra-data-types.md",
+       "chunk_id": 1518,
+       "score": 0.6342089132267179,
+       "units": []
+      },
+      {
+       "path": "tutorial/path-params-numeric-validations.md",
+       "chunk_id": 1698,
+       "score": 0.6326801265763226,
+       "units": []
+      },
+      {
+       "path": "tutorial/query-params-str-validations.md",
+       "chunk_id": 1758,
+       "score": 0.6310046002855484,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q032",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7857353155183527,
+     "hits": [
+      {
+       "path": "deployment/https.md",
+       "chunk_id": 855,
+       "score": 0.7857353155183527,
+       "units": [
+        "q032#e1"
+       ]
+      },
+      {
+       "path": "deployment/https.md",
+       "chunk_id": 851,
+       "score": 0.6983357364939871,
+       "units": []
+      },
+      {
+       "path": "deployment/https.md",
+       "chunk_id": 852,
+       "score": 0.6941152032682729,
+       "units": []
+      },
+      {
+       "path": "deployment/https.md",
+       "chunk_id": 853,
+       "score": 0.688749663085042,
+       "units": []
+      },
+      {
+       "path": "deployment/https.md",
+       "chunk_id": 854,
+       "score": 0.685429337995541,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q033",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7409386414009899,
+     "hits": [
+      {
+       "path": "tutorial/cors.md",
+       "chunk_id": 1406,
+       "score": 0.7409386414009899,
+       "units": [
+        "q033#e1"
+       ]
+      },
+      {
+       "path": "tutorial/cors.md",
+       "chunk_id": 1405,
+       "score": 0.7351963520050258,
+       "units": []
+      },
+      {
+       "path": "tutorial/cors.md",
+       "chunk_id": 1409,
+       "score": 0.7144523007330587,
+       "units": []
+      },
+      {
+       "path": "tutorial/cors.md",
+       "chunk_id": 1407,
+       "score": 0.6674070354305016,
+       "units": []
+      },
+      {
+       "path": "advanced/strict-content-type.md",
+       "chunk_id": 584,
+       "score": 0.6657988231421967,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q034",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7610433724031304,
+     "hits": [
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 448,
+       "score": 0.7610433724031304,
+       "units": [
+        "q034#e1"
+       ]
+      },
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 446,
+       "score": 0.7534671813848501,
+       "units": []
+      },
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 449,
+       "score": 0.7229754034745198,
+       "units": []
+      },
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 447,
+       "score": 0.7216997540233812,
+       "units": []
+      },
+      {
+       "path": "advanced/settings.md",
+       "chunk_id": 455,
+       "score": 0.7206360198206102,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q035",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.7328702648204736,
+     "hits": [
+      {
+       "path": "how-to/configure-swagger-ui.md",
+       "chunk_id": 991,
+       "score": 0.7328702648204736,
+       "units": [
+        "q035#e1"
+       ]
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 643,
+       "score": 0.6376449007843367,
+       "units": []
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 642,
+       "score": 0.6315326377075762,
+       "units": []
+      },
+      {
+       "path": "tutorial/first-steps.md",
+       "chunk_id": 1570,
+       "score": 0.6295826435089111,
+       "units": []
+      },
+      {
+       "path": "tutorial/stream-json-lines.md",
+       "chunk_id": 2195,
+       "score": 0.6277169211079536,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q036",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7546127078388715,
+     "hits": [
+      {
+       "path": "advanced/json-base64-bytes.md",
+       "chunk_id": 205,
+       "score": 0.7546127078388715,
+       "units": [
+        "q036#e1"
+       ]
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 568,
+       "score": 0.6984292420106917,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 557,
+       "score": 0.6935038773270507,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 538,
+       "score": 0.6853351284671455,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 547,
+       "score": 0.6853351284671455,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q037",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.796147011447472,
+     "hits": [
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1016,
+       "score": 0.796147011447472,
+       "units": [
+        "q037#e1"
+       ]
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1022,
+       "score": 0.7736031452413102,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1012,
+       "score": 0.759867060144865,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1021,
+       "score": 0.7500349059690726,
+       "units": []
+      },
+      {
+       "path": "how-to/custom-docs-ui-assets.md",
+       "chunk_id": 1020,
+       "score": 0.7382522857420271,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q038",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.7505019007318429,
+     "hits": [
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1255,
+       "score": 0.7505019007318429,
+       "units": [
+        "q038#e1"
+       ]
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1258,
+       "score": 0.7079366893994777,
+       "units": []
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1256,
+       "score": 0.7063185676768857,
+       "units": []
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1257,
+       "score": 0.6977196640611708,
+       "units": []
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1261,
+       "score": 0.660583338598409,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q039",
+     "kind": "single",
+     "lang": "es",
+     "top_score": 0.8134617916666408,
+     "hits": [
+      {
+       "path": "tutorial/security/index.md",
+       "chunk_id": 1951,
+       "score": 0.8134617916666408,
+       "units": [
+        "q039#e1"
+       ]
+      },
+      {
+       "path": "reference/security/index.md",
+       "chunk_id": 1225,
+       "score": 0.7168980161901017,
+       "units": []
+      },
+      {
+       "path": "advanced/security/oauth2-scopes.md",
+       "chunk_id": 378,
+       "score": 0.7049044654058135,
+       "units": []
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 954,
+       "score": 0.6963161901108734,
+       "units": []
+      },
+      {
+       "path": "tutorial/security/index.md",
+       "chunk_id": 1952,
+       "score": 0.6954874344788621,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q040",
+     "kind": "single",
+     "lang": "en",
+     "top_score": 0.8166235794649389,
+     "hits": [
+      {
+       "path": "advanced/custom-response.md",
+       "chunk_id": 134,
+       "score": 0.8166235794649389,
+       "units": [
+        "q040#e1"
+       ]
+      },
+      {
+       "path": "advanced/custom-response.md",
+       "chunk_id": 133,
+       "score": 0.8044078116903309,
+       "units": []
+      },
+      {
+       "path": "advanced/custom-response.md",
+       "chunk_id": 131,
+       "score": 0.7840426692937228,
+       "units": []
+      },
+      {
+       "path": "advanced/custom-response.md",
+       "chunk_id": 143,
+       "score": 0.7771008280395474,
+       "units": []
+      },
+      {
+       "path": "advanced/custom-response.md",
+       "chunk_id": 132,
+       "score": 0.7663960139279349,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 1.0,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.2,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q052",
+     "kind": "unanswerable",
+     "lang": "es",
+     "top_score": 0.7068879152135596,
+     "hits": [
+      {
+       "path": "deployment/fastapicloud.md",
+       "chunk_id": 834,
+       "score": 0.7068879152135596
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1145,
+       "score": 0.7034128419370443
+      },
+      {
+       "path": "deployment/index.md",
+       "chunk_id": 864,
+       "score": 0.7007221044401428
+      },
+      {
+       "path": "deployment/cloud.md",
+       "chunk_id": 745,
+       "score": 0.6925245982467367
+      },
+      {
+       "path": "tutorial/first-steps.md",
+       "chunk_id": 1563,
+       "score": 0.6921609708502663
+      }
+     ]
+    },
+    {
+     "id": "q053",
+     "kind": "unanswerable",
+     "lang": "es",
+     "top_score": 0.6984627246858476,
+     "hits": [
+      {
+       "path": "features.md",
+       "chunk_id": 954,
+       "score": 0.6984627246858476
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 1991,
+       "score": 0.68668743750268
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 1993,
+       "score": 0.6864473516690219
+      },
+      {
+       "path": "tutorial/security/simple-oauth2.md",
+       "chunk_id": 2040,
+       "score": 0.6858876450651282
+      },
+      {
+       "path": "tutorial/security/get-current-user.md",
+       "chunk_id": 1942,
+       "score": 0.6820096238892004
+      }
+     ]
+    },
+    {
+     "id": "q055",
+     "kind": "unanswerable",
+     "lang": "es",
+     "top_score": 0.6860387359926934,
+     "hits": [
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 647,
+       "score": 0.6860387359926934
+      },
+      {
+       "path": "tutorial/server-sent-events.md",
+       "chunk_id": 2056,
+       "score": 0.6751738027463916
+      },
+      {
+       "path": "tutorial/first-steps.md",
+       "chunk_id": 1572,
+       "score": 0.6686521370022227
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 643,
+       "score": 0.6652729110989232
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 650,
+       "score": 0.660900196814509
+      }
+     ]
+    },
+    {
+     "id": "q057",
+     "kind": "unanswerable",
+     "lang": "en",
+     "top_score": 0.6714752142155126,
+     "hits": [
+      {
+       "path": "tutorial/sql-databases.md",
+       "chunk_id": 2126,
+       "score": 0.6714752142155126
+      },
+      {
+       "path": "index.md",
+       "chunk_id": 1120,
+       "score": 0.6697350948260481
+      },
+      {
+       "path": "deployment/fastapicloud.md",
+       "chunk_id": 834,
+       "score": 0.6673787240033754
+      },
+      {
+       "path": "features.md",
+       "chunk_id": 956,
+       "score": 0.6642926326845326
+      },
+      {
+       "path": "deployment/cloud.md",
+       "chunk_id": 745,
+       "score": 0.6593033441975339
+      }
+     ]
+    },
+    {
+     "id": "q058",
+     "kind": "unanswerable",
+     "lang": "en",
+     "top_score": 0.7319136059027789,
+     "hits": [
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 259,
+       "score": 0.7319136059027789
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 262,
+       "score": 0.7247925436441209
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 258,
+       "score": 0.7142416962253832
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 260,
+       "score": 0.7002291382042993
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 263,
+       "score": 0.6915233591851888
+      }
+     ]
+    },
+    {
+     "id": "q060",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.6831667408496152,
+     "hits": [
+      {
+       "path": "tutorial/body-nested-models.md",
+       "chunk_id": 1345,
+       "score": 0.6831667408496152,
+       "units": [
+        "q060#e1"
+       ]
+      },
+      {
+       "path": "tutorial/body-nested-models.md",
+       "chunk_id": 1342,
+       "score": 0.664111277305413,
+       "units": [
+        "q060#e2"
+       ]
+      },
+      {
+       "path": "tutorial/sql-databases.md",
+       "chunk_id": 2120,
+       "score": 0.6315068131848552,
+       "units": []
+      },
+      {
+       "path": "tutorial/sql-databases.md",
+       "chunk_id": 2117,
+       "score": 0.6290163517926542,
+       "units": []
+      },
+      {
+       "path": "tutorial/sql-databases.md",
+       "chunk_id": 2118,
+       "score": 0.6239789538389781,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q061",
+     "kind": "multi",
+     "lang": "es",
+     "top_score": 0.8076025454272499,
+     "hits": [
+      {
+       "path": "tutorial/stream-json-lines.md",
+       "chunk_id": 2197,
+       "score": 0.8076025454272499,
+       "units": [
+        "q061#e2"
+       ]
+      },
+      {
+       "path": "tutorial/stream-json-lines.md",
+       "chunk_id": 2194,
+       "score": 0.767283467378203,
+       "units": []
+      },
+      {
+       "path": "tutorial/stream-json-lines.md",
+       "chunk_id": 2195,
+       "score": 0.7613888071311942,
+       "units": [
+        "q061#e1"
+       ]
+      },
+      {
+       "path": "tutorial/stream-json-lines.md",
+       "chunk_id": 2198,
+       "score": 0.7577461826129694,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 523,
+       "score": 0.7392524636237358,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 0.9197207891481876,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.9197207891481876
+     }
+    },
+    {
+     "id": "q062",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.789882134486628,
+     "hits": [
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 900,
+       "score": 0.789882134486628,
+       "units": [
+        "q062#e2"
+       ]
+      },
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 899,
+       "score": 0.7865867145904002,
+       "units": []
+      },
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 901,
+       "score": 0.7723969492439312,
+       "units": [
+        "q062#e1"
+       ]
+      },
+      {
+       "path": "deployment/versions.md",
+       "chunk_id": 898,
+       "score": 0.7408536937905857,
+       "units": []
+      },
+      {
+       "path": "how-to/migrate-from-pydantic-v1-to-pydantic-v2.md",
+       "chunk_id": 1074,
+       "score": 0.7049441757764934,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 0.9197207891481876,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.9197207891481876
+     }
+    },
+    {
+     "id": "q063",
+     "kind": "multi",
+     "lang": "es",
+     "top_score": 0.8353303527228083,
+     "hits": [
+      {
+       "path": "advanced/advanced-dependencies.md",
+       "chunk_id": 65,
+       "score": 0.8353303527228083,
+       "units": [
+        "q063#e2"
+       ]
+      },
+      {
+       "path": "advanced/advanced-dependencies.md",
+       "chunk_id": 66,
+       "score": 0.8098602821715148,
+       "units": [
+        "q063#e1"
+       ]
+      },
+      {
+       "path": "tutorial/dependencies/dependencies-with-yield.md",
+       "chunk_id": 1469,
+       "score": 0.7969579338121396,
+       "units": []
+      },
+      {
+       "path": "advanced/advanced-dependencies.md",
+       "chunk_id": 73,
+       "score": 0.788817043073644,
+       "units": []
+      },
+      {
+       "path": "tutorial/dependencies/dependencies-with-yield.md",
+       "chunk_id": 1471,
+       "score": 0.7745570443967641,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q064",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.7492490187511889,
+     "hits": [
+      {
+       "path": "tutorial/request-files.md",
+       "chunk_id": 1808,
+       "score": 0.7492490187511889,
+       "units": [
+        "q064#e1"
+       ]
+      },
+      {
+       "path": "tutorial/request-files.md",
+       "chunk_id": 1809,
+       "score": 0.7224124951098384,
+       "units": []
+      },
+      {
+       "path": "tutorial/request-files.md",
+       "chunk_id": 1814,
+       "score": 0.7220179505305614,
+       "units": [
+        "q064#e2"
+       ]
+      },
+      {
+       "path": "tutorial/request-files.md",
+       "chunk_id": 1815,
+       "score": 0.7170475113789703,
+       "units": []
+      },
+      {
+       "path": "tutorial/request-files.md",
+       "chunk_id": 1807,
+       "score": 0.7069735244270021,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 0.9197207891481876,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.9197207891481876
+     }
+    },
+    {
+     "id": "q065",
+     "kind": "multi",
+     "lang": "es",
+     "top_score": 0.7521753453685924,
+     "hits": [
+      {
+       "path": "tutorial/body-updates.md",
+       "chunk_id": 1362,
+       "score": 0.7521753453685924,
+       "units": [
+        "q065#e2"
+       ]
+      },
+      {
+       "path": "tutorial/body-updates.md",
+       "chunk_id": 1366,
+       "score": 0.7467205540082197,
+       "units": [
+        "q065#e1"
+       ]
+      },
+      {
+       "path": "tutorial/body-updates.md",
+       "chunk_id": 1361,
+       "score": 0.7289415107754994,
+       "units": []
+      },
+      {
+       "path": "tutorial/sql-databases.md",
+       "chunk_id": 2173,
+       "score": 0.7242253812937617,
+       "units": []
+      },
+      {
+       "path": "tutorial/body-updates.md",
+       "chunk_id": 1367,
+       "score": 0.7083683361568504,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 1.0,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 1.0
+     }
+    },
+    {
+     "id": "q066",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.7943015107063361,
+     "hits": [
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1376,
+       "score": 0.7943015107063361,
+       "units": [
+        "q066#e1"
+       ]
+      },
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1379,
+       "score": 0.7897085358102207,
+       "units": []
+      },
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1385,
+       "score": 0.7618984920617474,
+       "units": [
+        "q066#e2"
+       ]
+      },
+      {
+       "path": "tutorial/body-multiple-params.md",
+       "chunk_id": 1330,
+       "score": 0.7516515095134947,
+       "units": []
+      },
+      {
+       "path": "tutorial/body.md",
+       "chunk_id": 1384,
+       "score": 0.7507697043050393,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 0.9197207891481876,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.9197207891481876
+     }
+    },
+    {
+     "id": "q068",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.8262495412302765,
+     "hits": [
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 539,
+       "score": 0.8262495412302765,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 541,
+       "score": 0.8243000475049189,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 532,
+       "score": 0.8243000475049189,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 544,
+       "score": 0.8237569648422786,
+       "units": []
+      },
+      {
+       "path": "advanced/stream-data.md",
+       "chunk_id": 535,
+       "score": 0.8237569648422786,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.0,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 0.0,
+      "precision@3": 0.0,
+      "ndcg@3": 0.0,
+      "recall@5": 0.0,
+      "precision@5": 0.0,
+      "ndcg@5": 0.0
+     }
+    },
+    {
+     "id": "q069",
+     "kind": "unanswerable",
+     "lang": "es",
+     "top_score": 0.7220824162665771,
+     "hits": [
+      {
+       "path": "features.md",
+       "chunk_id": 954,
+       "score": 0.7220824162665771
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 1988,
+       "score": 0.7021684291563596
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 1987,
+       "score": 0.6680067777633667
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 2001,
+       "score": 0.6676745809094663
+      },
+      {
+       "path": "tutorial/security/oauth2-jwt.md",
+       "chunk_id": 1996,
+       "score": 0.6667076349112335
+      }
+     ]
+    },
+    {
+     "id": "q070",
+     "kind": "unanswerable",
+     "lang": "es",
+     "top_score": 0.666304767067236,
+     "hits": [
+      {
+       "path": "tutorial/server-sent-events.md",
+       "chunk_id": 2056,
+       "score": 0.666304767067236
+      },
+      {
+       "path": "advanced/openapi-webhooks.md",
+       "chunk_id": 250,
+       "score": 0.6593969457803484
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 647,
+       "score": 0.6573398913539092
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 646,
+       "score": 0.6537843140236075
+      },
+      {
+       "path": "advanced/websockets.md",
+       "chunk_id": 648,
+       "score": 0.64963997323753
+      }
+     ]
+    },
+    {
+     "id": "q071",
+     "kind": "unanswerable",
+     "lang": "en",
+     "top_score": 0.7035700645831697,
+     "hits": [
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1258,
+       "score": 0.7035700645831697
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1256,
+       "score": 0.6911463347419252
+      },
+      {
+       "path": "tutorial/background-tasks.md",
+       "chunk_id": 1257,
+       "score": 0.6764820016479259
+      },
+      {
+       "path": "tutorial/server-sent-events.md",
+       "chunk_id": 2056,
+       "score": 0.6643104738563241
+      },
+      {
+       "path": "deployment/index.md",
+       "chunk_id": 864,
+       "score": 0.662623583909012
+      }
+     ]
+    },
+    {
+     "id": "q072",
+     "kind": "unanswerable",
+     "lang": "en",
+     "top_score": 0.7276438257802103,
+     "hits": [
+      {
+       "path": "advanced/openapi-webhooks.md",
+       "chunk_id": 250,
+       "score": 0.7276438257802103
+      },
+      {
+       "path": "advanced/openapi-callbacks.md",
+       "chunk_id": 234,
+       "score": 0.6785967382008331
+      },
+      {
+       "path": "advanced/openapi-callbacks.md",
+       "chunk_id": 242,
+       "score": 0.6738850046876352
+      },
+      {
+       "path": "advanced/openapi-callbacks.md",
+       "chunk_id": 233,
+       "score": 0.673519689197691
+      },
+      {
+       "path": "advanced/openapi-webhooks.md",
+       "chunk_id": 249,
+       "score": 0.6717556910661895
+      }
+     ]
+    },
+    {
+     "id": "q073",
+     "kind": "unanswerable",
+     "lang": "en",
+     "top_score": 0.7225963423316396,
+     "hits": [
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 258,
+       "score": 0.7225963423316396
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 261,
+       "score": 0.7086501680032656
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 259,
+       "score": 0.6939924626386541
+      },
+      {
+       "path": "advanced/opentelemetry.md",
+       "chunk_id": 262,
+       "score": 0.6925552877023867
+      },
+      {
+       "path": "editor-support.md",
+       "chunk_id": 907,
+       "score": 0.6909372264521013
+      }
+     ]
+    },
+    {
+     "id": "q075",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.7517005429178641,
+     "hits": [
+      {
+       "path": "deployment/docker.md",
+       "chunk_id": 813,
+       "score": 0.7517005429178641,
+       "units": [
+        "q075#e1"
+       ]
+      },
+      {
+       "path": "deployment/docker.md",
+       "chunk_id": 814,
+       "score": 0.728589025136164,
+       "units": []
+      },
+      {
+       "path": "deployment/docker.md",
+       "chunk_id": 810,
+       "score": 0.6924142218457935,
+       "units": []
+      },
+      {
+       "path": "deployment/docker.md",
+       "chunk_id": 805,
+       "score": 0.6823005444972817,
+       "units": [
+        "q075#e2"
+       ]
+      },
+      {
+       "path": "deployment/docker.md",
+       "chunk_id": 801,
+       "score": 0.6670829454933745,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 1.0,
+      "recall@1": 0.5,
+      "precision@1": 1.0,
+      "ndcg@1": 1.0,
+      "recall@3": 0.5,
+      "precision@3": 0.3333333333333333,
+      "ndcg@3": 0.6131471927654584,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.8772153153380493
+     }
+    },
+    {
+     "id": "q076",
+     "kind": "multi",
+     "lang": "en",
+     "top_score": 0.7690969659533133,
+     "hits": [
+      {
+       "path": "deployment/concepts.md",
+       "chunk_id": 765,
+       "score": 0.7690969659533133,
+       "units": []
+      },
+      {
+       "path": "deployment/index.md",
+       "chunk_id": 863,
+       "score": 0.7400384742125022,
+       "units": [
+        "q076#e1"
+       ]
+      },
+      {
+       "path": "deployment/index.md",
+       "chunk_id": 864,
+       "score": 0.7229712325572947,
+       "units": [
+        "q076#e2"
+       ]
+      },
+      {
+       "path": "deployment/concepts.md",
+       "chunk_id": 760,
+       "score": 0.7126720164023366,
+       "units": []
+      },
+      {
+       "path": "deployment/manually.md",
+       "chunk_id": 877,
+       "score": 0.6863491062322653,
+       "units": []
+      }
+     ],
+     "scores": {
+      "mrr": 0.5,
+      "recall@1": 0.0,
+      "precision@1": 0.0,
+      "ndcg@1": 0.0,
+      "recall@3": 1.0,
+      "precision@3": 0.6666666666666666,
+      "ndcg@3": 0.6934264036172708,
+      "recall@5": 1.0,
+      "precision@5": 0.4,
+      "ndcg@5": 0.6934264036172708
+     }
+    }
+   ],
+   "summary": {
+    "all": {
+     "mrr": 0.845,
+     "recall@1": 0.7,
+     "precision@1": 0.78,
+     "ndcg@1": 0.78,
+     "recall@3": 0.89,
+     "precision@3": 0.3533333333333333,
+     "ndcg@3": 0.8428021104166554,
+     "recall@5": 0.92,
+     "precision@5": 0.22,
+     "ndcg@5": 0.856697004029575
+    },
+    "kind=multi": {
+     "mrr": 0.85,
+     "recall@1": 0.4,
+     "precision@1": 0.8,
+     "ndcg@1": 0.8,
+     "recall@3": 0.85,
+     "precision@3": 0.5666666666666667,
+     "ndcg@3": 0.7985456752975479,
+     "recall@5": 0.9,
+     "precision@5": 0.36,
+     "ndcg@5": 0.8249524875548071
+    },
+    "kind=single": {
+     "mrr": 0.84375,
+     "recall@1": 0.775,
+     "precision@1": 0.775,
+     "ndcg@1": 0.775,
+     "recall@3": 0.9,
+     "precision@3": 0.3,
+     "ndcg@3": 0.8538662191964322,
+     "recall@5": 0.925,
+     "precision@5": 0.185,
+     "ndcg@5": 0.8646331331482671
+    },
+    "lang=en": {
+     "mrr": 0.8425925925925926,
+     "recall@1": 0.6851851851851852,
+     "precision@1": 0.7777777777777778,
+     "ndcg@1": 0.7777777777777778,
+     "recall@3": 0.8703703703703703,
+     "precision@3": 0.35802469135802467,
+     "ndcg@3": 0.8269479804063039,
+     "recall@5": 0.9259259259259259,
+     "precision@5": 0.22962962962962963,
+     "ndcg@5": 0.8526792648746737
+    },
+    "lang=es": {
+     "mrr": 0.8478260869565217,
+     "recall@1": 0.717391304347826,
+     "precision@1": 0.782608695652174,
+     "ndcg@1": 0.782608695652174,
+     "recall@3": 0.9130434782608695,
+     "precision@3": 0.34782608695652173,
+     "ndcg@3": 0.8614134804288069,
+     "recall@5": 0.9130434782608695,
+     "precision@5": 0.2086956521739131,
+     "ndcg@5": 0.8614134804288069
+    },
+    "n": 50
+   },
+   "latency_ms": {
+    "mean": 8.8,
+    "p50": 8.5
+   }
+  }
+ ]
+}

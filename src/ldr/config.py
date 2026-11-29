@@ -25,11 +25,16 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
 
     corpus_dir: Path = Path("data/fastapi")
+    # Local (fastembed) o por API: "gemini-embedding-2:768" (modelo:dimensión). En producción va el de
+    # API: el local ocupa ~590 MB de RAM, más que el plan gratuito de Render (ver ldr.embed.factory).
     embedding_model: str = "google/embeddinggemma-300m"
     # Por defecto fastembed usa %TEMP%, que Windows puede limpiar solo (y habría que bajar 1.2 GB otra vez).
     models_dir: Path = Path(".cache/models")
     # Cross-encoder multilingüe cuantizado a int8 (~0.57 GB): reordena los candidatos de la búsqueda.
     reranker_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    # En producción, false: el reranker usó ~4 GB de RAM en los evals y no mejoró el recall. Si
+    # quedara habilitado, un request con rerank=true podría tumbar el servidor.
+    rerank_enabled: bool = True
     warmup_models: bool = True
 
 
