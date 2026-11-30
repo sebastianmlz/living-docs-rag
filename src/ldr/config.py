@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # quedara habilitado, un request con rerank=true podría tumbar el servidor.
     rerank_enabled: bool = True
     warmup_models: bool = True
+    # Commit desplegado (lo pone el Dockerfile). /health lo devuelve: así el deploy puede comprobar que
+    # producción ya corre la versión nueva y no la anterior.
+    app_version: str = "dev"
 
 
 @lru_cache

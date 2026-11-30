@@ -15,7 +15,8 @@ def test_health_does_not_touch_the_database() -> None:
         app.dependency_overrides.clear()
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json()["status"] == "ok"
+    assert response.json()["version"]  # el commit desplegado ("dev" en local)
 
 
 def test_health_db_reports_pgvector(conn) -> None:

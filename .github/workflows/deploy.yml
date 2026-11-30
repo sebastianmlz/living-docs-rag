@@ -1,0 +1,109 @@
+name: deploy
+
+# Despliegue continuo: cuando el CI de main pasa, despliega en Render la imagen que ese CI construyó,
+# probó y publicó, y verifica que producción quedó corriendo esa versión.
+#
+# Volver a una versión anterior: Actions > deploy > Run workflow, con el SHA del commit.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "SHA completo del commit a desplegar (vacío = el último de main)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Un deploy a la vez y sin cancelar uno a medias: si llegan dos seguidos, el segundo espera.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Solo tras un CI exitoso de un PUSH a main: nunca de un PR ni de la corrida semanal.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read # leer el digest de la imagen en ghcr.io
+    # El environment guarda el secreto del deploy hook, muestra el historial de deploys y permite
+    # exigir aprobación manual (Settings > Environments > production).
+    environment:
+      name: production
+      url: ${{ vars.API_URL }}
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+      SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+      API_URL: ${{ vars.API_URL }}
+    steps:
+      - name: Revisar la configuración
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          [ -n "$HOOK" ] || { echo "::error::Falta el secreto RENDER_DEPLOY_HOOK_URL en el environment production"; exit 1; }
+          [ -n "$API_URL" ] || { echo "::error::Falta la variable API_URL en el environment production"; exit 1; }
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::'$SHA' no es un SHA completo de 40 caracteres"; exit 1; }
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Se despliega por digest (sha256:...), no por tag: el digest identifica el contenido exacto y
+      # no puede cambiar. Falla aquí si el CI de ese commit no publicó imagen.
+      - name: Resolver la imagen
+        id: image
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE:$SHA" --format '{{json .Manifest.Digest}}' | jq -r .)
+          [[ "$digest" == sha256:* ]] || { echo "::error::No hay imagen publicada para $SHA"; exit 1; }
+          echo "ref=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
+          echo "Imagen: $IMAGE:$SHA → $digest"
+
+      - name: Desplegar en Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          img=$(jq -rn --arg v "$REF" '$v|@uri')
+          curl -fsS -X POST "$HOOK&imgURL=$img" > /dev/null
+          echo "Deploy pedido a Render"
+
+      # Render descarga la imagen y reemplaza la instancia solo cuando la nueva pasa su health check.
+      # Hasta entonces /health responde la versión anterior: se espera a ver la nueva.
+      - name: Esperar la versión nueva
+        run: |
+          for i in $(seq 1 60); do
+            version=$(curl -fs -m 10 "$API_URL/health" | jq -r .version || true)
+            if [ "$version" = "$SHA" ]; then echo "Producción corre $SHA"; exit 0; fi
+            echo "[$i] producción dice '${version:-sin respuesta}', esperando $SHA"
+            sleep 15
+          done
+          echo "::error::Tras 15 min producción no corre $SHA. Revisa los logs del servicio en Render."
+          exit 1
+
+      # La versión nueva además llega a la base (Neon) y tiene pgvector.
+      - name: Smoke test en producción
+        run: |
+          curl -fsS -m 30 "$API_URL/health/db" | jq -e '.status == "ok" and .pgvector != "missing"'
+
+      - name: Resumen
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+        run: |
+          {
+            echo "### Desplegado en producción"
+            echo "- Commit: \`$SHA\`"
+            echo "- Imagen: \`$REF\`"
+            echo "- URL: $API_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

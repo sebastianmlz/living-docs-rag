@@ -33,8 +33,16 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # ---------- 2. runtime ----------
 FROM python:${PYTHON_VERSION}-slim-trixie
 
+# Parches de seguridad de Debian: la imagen oficial de Python se reconstruye cada tanto, y entre medio
+# Debian publica arreglos (Trivy encontró uno en libzstd1 que la última imagen base aún no traía).
+# Sin pip: la app no lo usa, y es una herramienta menos para quien lograra entrar al contenedor.
 # Usuario sin privilegios: si alguien lograra ejecutar código en el contenedor, no sería root.
-RUN groupadd --system app && useradd --system --gid app --no-create-home app
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip uninstall -y pip \
+    && groupadd --system app \
+    && useradd --system --gid app --no-create-home app
 
 WORKDIR /app
 # El código queda de solo lectura para el usuario que corre la app (dueño: root).
@@ -47,6 +55,11 @@ ENV PATH="/app/.venv/bin:$PATH" \
     # Esta imagen no trae el modelo local (grupo "local"): solo puede usar embeddings por API.
     EMBEDDING_MODEL=gemini-embedding-2:768 \
     RERANK_ENABLED=false
+
+# El commit del que salió la imagen: /health lo devuelve, y el deploy espera a verlo para saber que
+# producción ya corre la versión nueva.
+ARG GIT_SHA=dev
+ENV APP_VERSION=${GIT_SHA}
 
 USER app
 EXPOSE 8000

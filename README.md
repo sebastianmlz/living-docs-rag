@@ -131,8 +131,16 @@ curl -N -X POST http://127.0.0.1:8000/ask \
 The API runs on Render's free plan from the [`Dockerfile`](Dockerfile), described in [`render.yaml`](render.yaml), with the database on Neon. Both are in the same region.
 
 - **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API uses about 75 MB of RAM. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
-- **Deploys** happen only after CI passes, and CI builds the image and checks that it starts.
-- **Configuration** comes from environment variables. Secrets are set in Render, never in the repo.
+- **Configuration** comes from environment variables. Secrets are set in Render and GitHub, never in the repo.
+
+**Pipeline.** The image is built once, and that same artifact is tested, scanned, published and deployed.
+
+| Workflow | When | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Every PR and push, plus weekly | Lint, tests against an ephemeral Postgres, `pip-audit` on production dependencies, then the image: build with layer cache, smoke test, Trivy scan (fails on fixable high or critical CVEs). On `main` it publishes the image to GHCR, tagged with the commit SHA |
+| [`deploy.yml`](.github/workflows/deploy.yml) | After CI passes on `main`, or by hand | Deploys that image to Render by digest, waits until `/health` reports the new commit, then checks the database from production. Running it by hand with an older SHA rolls back to that image |
+
+Third-party actions are pinned to commit SHAs and kept current by Dependabot, along with Python dependencies and base images. The weekly run rebuilds and rescans the image, because new CVEs appear in packages that didn't change.
 
 ## Tasks
 

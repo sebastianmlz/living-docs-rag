@@ -103,14 +103,14 @@ def error(code: str, message: str) -> dict[str, str]:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health(settings: Annotated[Settings, Depends(get_settings)]) -> dict[str, str]:
     """Solo comprueba que la API responde. NO toca la base, a propósito.
 
     Render la llama cada pocos segundos (health check) y el frontend la usa para despertar el servidor.
     Si consultara la base, Neon nunca podría suspenderse y gastaría las horas de cómputo del plan
-    gratis. Para revisar la base está /health/db.
+    gratis. Para revisar la base está /health/db. `version` es el commit desplegado.
     """
-    return {"status": "ok"}
+    return {"status": "ok", "version": settings.app_version}
 
 
 @app.get("/health/db")
