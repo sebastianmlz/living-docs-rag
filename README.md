@@ -16,7 +16,7 @@ evals     golden set → retrieval metrics → answers → abstention, LLM judge
 
 - **Incremental ingestion.** Each page is hashed after its code examples are inlined. Unchanged pages are skipped, chunks whose text did not change keep their vectors, and pages removed upstream are tombstoned instead of deleted.
 - **Two chunking strategies side by side.** A recursive splitter (baseline) and a markdown-aware one that cuts on headings, never splits code blocks and keeps the section anchor for citations. Both are stored so they can be compared.
-- **Local embeddings.** `google/embeddinggemma-300m` through fastembed (ONNX, CPU). It is multilingual, so Spanish questions find English docs.
+- **Embeddings, local or by API.** `google/embeddinggemma-300m` through fastembed (ONNX, CPU), or `gemini-embedding-2` at 768 dimensions, chosen with `EMBEDDING_MODEL`. Both are multilingual, so Spanish questions find English docs. Each chunk keeps a vector per model, so the two can be compared on the same index. Production uses the API one: the local model takes ~590 MB of RAM.
 - **Search.** Cosine search on a partial HNSW index per embedding model, Postgres full-text search, reciprocal rank fusion of both, and an optional cross-encoder reranker (`bge-reranker-v2-m3`).
 - **Generation.** Gemini answers only from the retrieved sources and cites them as `[n]`. When the sources are not enough it replies with a fixed "not found" sentence instead of guessing. Sources are treated as data, not instructions. Rate limits, 5xx errors and timeouts are retried with backoff; an exhausted daily quota is not.
 - **Streaming API.** `POST /ask` returns server-sent events: `sources`, then `delta` chunks, then `done` with latency and token counts.
@@ -55,19 +55,28 @@ Latency is search only; embedding the question adds about 190 ms. The reranker r
 - **The two chunkers are close.** Markdown chunks are shorter and keep the section anchor for citations, so they are the default.
 - **A similarity threshold does not work.** The top score of unanswerable questions (0.45 to 0.65) overlaps with answerable ones (from 0.44, median 0.65): search measures whether a chunk is on topic, not whether it holds the answer. The best cut was right 50 times out of 60, exactly as often as always answering. Deciding "I don't know" is left to the model, which reads the content.
 
+**Local vs API embeddings**, on the default configuration (markdown · vector). Results: [`evals/results/20261127-161951.json`](evals/results/20261127-161951.json).
+
+| Embedding model | recall@5 | MRR | nDCG@5 | Embedding the question |
+|---|---|---|---|---|
+| `embeddinggemma-300m` (local, CPU) | 0.89 | 0.79 | 0.80 | ~190 ms |
+| **`gemini-embedding-2:768`** (API) | **0.92** | **0.85** | **0.86** | ~470 ms |
+
+The API model finds the right passage more often and ranks it higher, in both languages, and brings the server's memory from ~590 MB down to ~91 MB. The cost is a network call per question and the free tier's quota.
+
 ### Generation
 
-`poe answers` runs the 60 questions through the full system (markdown · vector · k=5, `gemini-3.6-flash`) and `poe judge` grades the answers. Results: [`answers-20261127-093056.json`](evals/results/answers-20261127-093056.json), [`judge-20261127-094722.json`](evals/results/judge-20261127-094722.json).
+`poe answers` runs the 60 questions through the full system (markdown · vector · k=5, `gemini-3.6-flash`) and `poe judge` grades the answers. It was run once per embedding model, since each one hands the model different sources. Results: local ([`answers`](evals/results/answers-20261127-093056.json), [`judge`](evals/results/judge-20261127-094722.json)) and Gemini ([`answers`](evals/results/answers-20261130-171703.json), [`judge`](evals/results/judge-20261130-172429.json)).
 
-| Metric | Question it answers | Measured by | Result |
-|---|---|---|---|
-| Correct abstention | Says "not found" when the docs have no answer | Code | **10 / 10** |
-| False abstention | Says "not found" although the evidence was in its context | Code | **0 / 44** |
-| Faithfulness | Every claim is supported by the retrieved sources | LLM judge | **50 / 50** |
-| Correctness | Covers the key points of the reference answer | LLM judge | **49 / 50** |
-| Citations | Cites, and only sources that exist | Code | **50 / 50** |
+| Metric | Question it answers | Measured by | Local embeddings | Gemini embeddings |
+|---|---|---|---|---|
+| Correct abstention | Says "not found" when the docs have no answer | Code | **10 / 10** | **10 / 10** |
+| False abstention | Says "not found" although the evidence was in its context | Code | **0 / 44** | **0 / 46** |
+| Faithfulness | Every claim is supported by the retrieved sources | LLM judge | **50 / 50** | **50 / 50** |
+| Correctness | Covers the key points of the reference answer | LLM judge | **49 / 50** | **49 / 50** |
+| Citations | Cites, and only sources that exist | Code | **50 / 50** | **50 / 50** |
 
-False abstention only counts questions whose evidence was retrieved: when search misses it, "not found" is the right answer and the error belongs to the retriever. Faithfulness and correctness are graded separately because they fail separately. The one answer marked incorrect (q023) is faithful to its sources, but search missed the passage with the key point, and the model answered with what it had instead of abstaining.
+False abstention only counts questions whose evidence was retrieved: when search misses it, "not found" is the right answer and the error belongs to the retriever. That is why its denominator grows with Gemini embeddings, which retrieve the full evidence for two more questions. Faithfulness and correctness are graded separately because they fail separately. The one answer not fully correct is the same in both runs (q023: incorrect with local embeddings, partial with Gemini's). It is faithful to its sources, but search missed the passage with the key point, and the model answered with what it had instead of abstaining.
 
 **The judge** is a different model (`gemini-3.5-flash-lite`) with temperature 0. It sees the same sources the answering model saw, the reference answer and the answer, and lists every unsupported claim. A judge that approves everything would also score 50/50, so it was validated twice:
 
@@ -79,6 +88,7 @@ False abstention only counts questions whose evidence was retrieved: when search
 - The set is small: with 10 unanswerable questions, one mistake moves the rate by 10 points.
 - The unanswerable questions are clearly off topic. The harder case, a question close to something the docs cover, is not represented yet.
 - The golden set, the answering model and the judge are all Gemini, so they may share blind spots.
+- The judge is a smaller model than the one it grades; the usual advice is a judge at least as strong. On the free tier the stronger models allow 20 requests a day, fewer than the 50 answers to grade, so what backs this judge is the validation above.
 - All of this runs offline. Nothing checks an answer inside `/ask` before it reaches the user.
 - The "not found" sentence is always in Spanish, even for English questions.
 
@@ -140,7 +150,7 @@ curl -N -X POST http://127.0.0.1:8000/ask \
 ```
 src/ldr/
   ingest/     loader, markdown parsing, chunkers, incremental pipeline
-  embed/      embedding model interface + fastembed implementation
+  embed/      embedding model interface + fastembed and Gemini implementations
   retrieve/   vector, full-text, hybrid (RRF), reranking
   generate/   prompt, Gemini client, streamed answer events
   evals/      metrics, golden set, retrieval runner, answers, LLM judge
