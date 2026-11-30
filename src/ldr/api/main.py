@@ -11,13 +11,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sse_starlette import EventSourceResponse
 
-from ldr.config import get_settings
+from ldr.api.limits import BodySizeLimit, client_ip, client_key, record_ask
+from ldr.config import Settings, get_settings
 from ldr.db import connect
 from ldr.embed.base import Embedder
 from ldr.embed.factory import make_embedder
-from ldr.generate.answer import answer_events
+from ldr.generate.answer import QUOTA_EXHAUSTED, answer_events
 from ldr.generate.gemini_client import GeminiClient
-from ldr.generate.llm import LLMClient, LLMUnavailableError
+from ldr.generate.llm import LLMClient, LLMUnavailableError, QuotaExhaustedError
 from ldr.retrieve.rerank import FastembedReranker, Reranker
 from ldr.retrieve.retriever import Mode, Retriever
 
@@ -56,16 +57,25 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="living-docs-rag", version="0.1.0", lifespan=lifespan)
+# Una pregunta de 1000 caracteres ocupa unos pocos KB en JSON: 16 KB deja margen de sobra.
+app.add_middleware(BodySizeLimit, max_bytes=16 * 1024)
+# CORS va último para quedar por FUERA de los demás: así también los errores (413, 429) llevan sus
+# headers, y el navegador muestra el error real en vez de un "CORS error".
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
+    allow_origin_regex=get_settings().cors_origin_regex,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
+    # Sin esto, el JavaScript del frontend no puede leer cuándo se renueva el límite.
+    expose_headers=["Retry-After"],
 )
 
 
 def get_db() -> Iterator[psycopg.Connection]:
-    with connect() as conn:
+    # autocommit: la API solo lee, salvo el contador del límite, que tiene que guardarse en el momento
+    # (en su propia transacción corta) y no quedar bloqueando la fila hasta que termine el request.
+    with connect(autocommit=True) as conn:
         yield conn
 
 
@@ -87,9 +97,25 @@ class AskRequest(BaseModel):
 Db = Annotated[psycopg.Connection, Depends(get_db)]
 
 
+def error(code: str, message: str) -> dict[str, str]:
+    """El `detail` de los errores de /ask: un `code` estable para el frontend y un mensaje para el usuario."""
+    return {"code": code, "message": message}
+
+
 @app.get("/health")
-def health(conn: Db) -> dict[str, str]:
-    """Comprueba que la API responde, que hay conexión a la BD y que pgvector está instalado."""
+def health() -> dict[str, str]:
+    """Solo comprueba que la API responde. NO toca la base, a propósito.
+
+    Render la llama cada pocos segundos (health check) y el frontend la usa para despertar el servidor.
+    Si consultara la base, Neon nunca podría suspenderse y gastaría las horas de cómputo del plan
+    gratis. Para revisar la base está /health/db.
+    """
+    return {"status": "ok"}
+
+
+@app.get("/health/db")
+def health_db(conn: Db) -> dict[str, str]:
+    """Comprueba que hay conexión a la BD y que pgvector está instalado."""
     row = conn.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'").fetchone()
     return {"status": "ok", "pgvector": row[0] if row else "missing"}
 
@@ -97,18 +123,40 @@ def health(conn: Db) -> dict[str, str]:
 @app.post("/ask")
 def ask(
     body: AskRequest,
+    request: Request,
     conn: Db,
     services: Annotated[Services, Depends(get_services)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> EventSourceResponse:
     """Responde en streaming (Server-Sent Events): eventos `sources`, `delta`*, y `done` o `error`.
 
     La búsqueda se hace ANTES de empezar a transmitir: así la conexión a la BD se libera al terminar el
     request, y el stream solo depende del LLM.
+
+    Errores antes del stream: 429 `rate_limited` (con Retry-After), 503 `quota_exhausted` o
+    `unavailable`, 400 `rerank_disabled`, 503 `not_configured` y 422 si la pregunta no es válida.
     """
     if services.llm is None:
-        raise HTTPException(503, "GEMINI_API_KEY no está configurada")
+        raise HTTPException(
+            503, error("not_configured", "El servidor no tiene un modelo configurado.")
+        )
     if body.rerank and services.reranker is None:
-        raise HTTPException(400, "El reranker no está habilitado en este servidor")
+        raise HTTPException(
+            400, error("rerank_disabled", "El reranker no está habilitado en este servidor.")
+        )
+    if settings.ask_daily_limit > 0:
+        ip = client_ip(request, settings.client_ip_header)
+        usage = record_ask(conn, client_key(ip, settings.client_hash_salt.get_secret_value()))
+        if usage.count > settings.ask_daily_limit:
+            raise HTTPException(
+                429,
+                error(
+                    "rate_limited",
+                    f"Llegaste al límite de {settings.ask_daily_limit} preguntas por día de esta "
+                    "demo. Vuelve mañana.",
+                ),
+                headers={"Retry-After": str(usage.retry_after_s)},
+            )
     retriever = Retriever(
         services.embedder,
         strategy=body.strategy,
@@ -120,8 +168,13 @@ def ask(
     except LLMUnavailableError as exc:
         # Con embeddings por API, buscar también depende de Gemini (cuota, caídas).
         logging.getLogger(__name__).error("búsqueda falló: %s", exc)
-        raise HTTPException(
-            503, "La búsqueda no está disponible ahora. Intenta en un momento."
-        ) from exc
+        detail = (
+            QUOTA_EXHAUSTED
+            if isinstance(exc, QuotaExhaustedError)
+            else error(
+                "unavailable", "La búsqueda no está disponible ahora. Intenta en un momento."
+            )
+        )
+        raise HTTPException(503, detail) from exc
     retrieval_ms = (time.perf_counter() - start) * 1000
     return EventSourceResponse(answer_events(services.llm, body.question, hits, retrieval_ms))

@@ -5,11 +5,22 @@ import logging
 import time
 from collections.abc import Iterator
 
-from ldr.generate.llm import LLMClient, LLMUnavailableError
+from ldr.generate.llm import LLMClient, LLMUnavailableError, QuotaExhaustedError
 from ldr.generate.prompts import NO_ANSWER, SYSTEM_PROMPT, build_user_message
 from ldr.retrieve.hit import Hit
 
 logger = logging.getLogger(__name__)
+
+# Mensajes para el usuario, con un `code` estable para que el frontend decida qué mostrar sin parsear
+# el texto. Nunca el detalle del error: puede traer datos internos (modelo, cuota, proyecto de Google).
+UNAVAILABLE = {
+    "code": "unavailable",
+    "message": "El modelo no está disponible ahora. Intenta en un momento.",
+}
+QUOTA_EXHAUSTED = {
+    "code": "quota_exhausted",
+    "message": "Se alcanzó el límite diario de preguntas de la demo. Vuelve mañana.",
+}
 
 
 def _event(name: str, data: object) -> dict[str, str]:
@@ -48,7 +59,7 @@ def answer_events(
     except LLMUnavailableError as exc:
         logger.error("ask failed: %s", exc)
         yield _event(
-            "error", {"message": "El modelo no está disponible ahora. Intenta en un momento."}
+            "error", QUOTA_EXHAUSTED if isinstance(exc, QuotaExhaustedError) else UNAVAILABLE
         )
         return
 

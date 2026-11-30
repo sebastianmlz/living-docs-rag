@@ -2,10 +2,13 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from test_pipeline import ERRORS_DOC, QUERY_DOC
 
+from ldr.api.limits import client_key
 from ldr.api.main import Services, app, get_db, get_services
-from ldr.generate.llm import Delta, LLMUnavailableError, Usage
+from ldr.config import Settings, get_settings
+from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 from ldr.generate.prompts import NO_ANSWER
 from ldr.ingest.pipeline import ingest
 
@@ -15,12 +18,13 @@ class FakeLLM:
 
     def __init__(self, fail: bool = False) -> None:
         self.fail = fail
+        self.error: type[LLMUnavailableError] = LLMUnavailableError
         self.calls = 0
 
     def stream(self, system: str, user: str):
         self.calls += 1
         if self.fail:
-            raise LLMUnavailableError("down")
+            raise self.error("down")
         yield Delta(text="Usa `None` como valor por defecto ")
         yield Delta(text="[1].")
         yield Delta(usage=Usage(200, 12))
@@ -34,12 +38,21 @@ def parse_sse(body: str) -> list[tuple[str, object]]:
     return events
 
 
+LIMIT = 3
+
+
 @pytest.fixture
 def client(conn, embedder):
     """La API con la BD de pruebas, el embedder falso y un LLM falso (no se llama a Gemini)."""
     llm = FakeLLM()
+    settings = Settings(
+        ask_daily_limit=LIMIT,
+        client_ip_header="CF-Connecting-IP",
+        client_hash_salt=SecretStr("test-salt"),
+    )
     app.dependency_overrides[get_db] = lambda: conn
     app.dependency_overrides[get_services] = lambda: Services(embedder, None, llm)
+    app.dependency_overrides[get_settings] = lambda: settings
     yield TestClient(app), llm
     app.dependency_overrides.clear()
 
@@ -123,4 +136,101 @@ def test_search_failure_is_503_not_500(client) -> None:
     response = http.post("/ask", json={"question": "valid question"})
 
     assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "unavailable"
+    assert llm.calls == 0
+
+
+class NoQuotaEmbedder(DownEmbedder):
+    def embed_query(self, query):
+        raise QuotaExhaustedError("429 PerDay")
+
+
+def test_search_without_daily_quota_says_so(client) -> None:
+    http, llm = client
+    app.dependency_overrides[get_services] = lambda: Services(NoQuotaEmbedder(), None, llm)
+
+    response = http.post("/ask", json={"question": "valid question"})
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "quota_exhausted"
+
+
+def test_llm_without_daily_quota_becomes_a_quota_error_event(client, conn, embedder) -> None:
+    http, llm = client
+    llm.fail, llm.error = True, QuotaExhaustedError
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    events = parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text)
+
+    assert events[-1] == ("error", {"code": "quota_exhausted", "message": events[-1][1]["message"]})
+    # El detalle interno (modelo, cuota de Google) no llega al usuario.
+    assert "429" not in events[-1][1]["message"]
+
+
+def ask_from(http, ip: str | None = None, **headers: str):
+    if ip:
+        headers["CF-Connecting-IP"] = ip
+    return http.post("/ask", json={"question": "valid question"}, headers=headers)
+
+
+def test_each_visitor_has_a_daily_limit(client) -> None:
+    http, _llm = client
+
+    assert [ask_from(http, "203.0.113.7").status_code for _ in range(LIMIT)] == [200] * LIMIT
+    blocked = ask_from(http, "203.0.113.7")
+    assert blocked.status_code == 429
+    assert blocked.json()["detail"]["code"] == "rate_limited"
+    assert 0 < int(blocked.headers["Retry-After"]) <= 25 * 3600
+    # Otro visitante no se ve afectado.
+    assert ask_from(http, "198.51.100.20").status_code == 200
+
+
+def test_a_spoofed_x_forwarded_for_does_not_reset_the_limit(client) -> None:
+    # Solo cuenta el header configurado: inventar un X-Forwarded-For distinto no da preguntas nuevas.
+    http, _llm = client
+    statuses = [
+        ask_from(http, "203.0.113.7", **{"X-Forwarded-For": f"10.0.0.{i}"}).status_code
+        for i in range(LIMIT + 1)
+    ]
+
+    assert statuses == [200] * LIMIT + [429]
+
+
+def test_the_limit_is_by_ipv6_network_not_address() -> None:
+    # Con IPv6 cada usuario suele tener una red /64 entera: cambiar de dirección no da otro límite.
+    same_network = client_key("2001:db8:1:2::1", "s") == client_key("2001:db8:1:2:ffff::9", "s")
+    other_network = client_key("2001:db8:1:3::1", "s")
+
+    assert same_network
+    assert other_network != client_key("2001:db8:1:2::1", "s")
+    assert client_key("203.0.113.7", "s") != client_key("203.0.113.7", "otra-sal")
+
+
+def test_rate_limit_errors_are_readable_from_the_browser(client) -> None:
+    http, _llm = client
+    origin = {"Origin": "http://localhost:3000"}
+    for _ in range(LIMIT):
+        ask_from(http, "203.0.113.7", **origin)
+
+    blocked = ask_from(http, "203.0.113.7", **origin)
+
+    assert blocked.status_code == 429
+    assert blocked.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert "retry-after" in blocked.headers["access-control-expose-headers"].lower()
+
+
+def test_other_origins_get_no_cors_headers(client) -> None:
+    http, _llm = client
+
+    response = ask_from(http, "203.0.113.7", Origin="https://evil.example")
+
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_oversized_bodies_are_rejected_before_parsing(client) -> None:
+    http, llm = client
+    huge = '{"question": "' + "a" * 100_000 + '"}'
+
+    response = http.post("/ask", content=huge, headers={"Content-Type": "application/json"})
+
+    assert response.status_code == 413
     assert llm.calls == 0

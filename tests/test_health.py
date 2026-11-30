@@ -1,12 +1,29 @@
 from fastapi.testclient import TestClient
 
-from ldr.api.main import app
-
-client = TestClient(app)
+from ldr.api.main import app, get_db
 
 
-def test_health_reports_pgvector() -> None:
-    response = client.get("/health")
+def test_health_does_not_touch_the_database() -> None:
+    # Render la llama cada pocos segundos: si abriera una conexión, Neon nunca se suspendería.
+    def no_db():
+        raise AssertionError("/health no debe abrir una conexión a la base")
+
+    app.dependency_overrides[get_db] = no_db
+    try:
+        response = TestClient(app).get("/health")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_health_db_reports_pgvector(conn) -> None:
+    app.dependency_overrides[get_db] = lambda: conn
+    try:
+        response = TestClient(app).get("/health/db")
+    finally:
+        app.dependency_overrides.clear()
 
     assert response.status_code == 200
     body = response.json()

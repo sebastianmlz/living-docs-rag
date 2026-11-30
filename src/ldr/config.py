@@ -21,8 +21,22 @@ class Settings(BaseSettings):
     # Tareas auxiliares: juez de los evals, reescritura de consultas.
     gemini_fast_model: str = "gemini-3.5-flash-lite"
 
-    # Orígenes que pueden llamar a la API desde un navegador (el frontend Next.js).
+    # Orígenes que pueden llamar a la API desde un navegador (el frontend Next.js). En .env va como JSON:
+    # CORS_ORIGINS='["https://mi-front.vercel.app"]'.
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Además, los que calcen COMPLETOS con este regex: las URLs de preview de Vercel cambian en cada
+    # deploy. Tiene que ser específico (proyecto + equipo): ".*\.vercel\.app" dejaría pasar la app de
+    # cualquiera en Vercel.
+    cors_origin_regex: str | None = None
+
+    # Límite de POST /ask por visitante y por día (el de Gemini: medianoche del Pacífico). 0 = sin límite.
+    ask_daily_limit: int = 5
+    # Header con la IP real del visitante cuando hay un proxy delante. En Render: CF-Connecting-IP (lo
+    # pone Cloudflare). Vacío: la IP de la conexión (desarrollo local). Nunca X-Forwarded-For: el
+    # cliente lo puede falsificar.
+    client_ip_header: str | None = None
+    # Sal del hash de las IPs en la tabla ask_usage. En producción, un valor largo y aleatorio.
+    client_hash_salt: SecretStr = SecretStr("")
 
     corpus_dir: Path = Path("data/fastapi")
     # Local (fastembed) o por API: "gemini-embedding-2:768" (modelo:dimensión). En producción va el de

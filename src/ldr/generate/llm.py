@@ -21,6 +21,13 @@ class LLMUnavailableError(Exception):
     """El proveedor no respondió después de los reintentos (límite de cuota, caída, key inválida)."""
 
 
+class QuotaExhaustedError(LLMUnavailableError):
+    """Se acabó la cuota del DÍA: no vuelve en un momento sino al renovarse (medianoche del Pacífico).
+
+    Es un caso aparte para poder decírselo así al usuario, en vez de "intenta en un momento".
+    """
+
+
 class LLMClient(Protocol):
     """Lo que la app necesita de un LLM. Gemini hoy; cambiar de proveedor es otra clase con este método."""
 

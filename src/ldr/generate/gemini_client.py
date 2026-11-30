@@ -8,7 +8,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
 
-from ldr.generate.llm import Delta, LLMUnavailableError, Usage
+from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +50,20 @@ def _failure(exc: Exception) -> tuple[bool, str]:
     raise exc
 
 
+def _daily_quota(exc: Exception) -> bool:
+    """¿Es un 429 por la cuota del DÍA? (y no por la del minuto, que se recupera sola)."""
+    if not isinstance(exc, errors.APIError) or exc.code != 429:
+        return False
+    quota, _delay = _quota(exc)
+    return bool(quota and "PerDay" in quota)
+
+
+def _unavailable(message: str, exc: Exception) -> LLMUnavailableError:
+    """El error que ve la app: QuotaExhaustedError si se acabó la cuota del día, si no el genérico."""
+    error = QuotaExhaustedError if _daily_quota(exc) else LLMUnavailableError
+    return error(message)
+
+
 class GeminiClient:
     def __init__(
         self,
@@ -86,7 +100,7 @@ class GeminiClient:
                     yield Delta(text=chunk.text)
         except (errors.APIError, httpx.TimeoutException) as exc:
             # A mitad de la respuesta ya no se puede reintentar: el usuario ya vio una parte.
-            raise LLMUnavailableError(f"Gemini cortó la respuesta: {_failure(exc)[1]}") from exc
+            raise _unavailable(f"Gemini cortó la respuesta: {_failure(exc)[1]}", exc) from exc
         if usage:
             yield Delta(
                 usage=Usage(usage.prompt_token_count or 0, usage.candidates_token_count or 0)
@@ -150,7 +164,7 @@ def with_retries[T](
         except (errors.APIError, httpx.TimeoutException) as exc:
             retryable, reason = _failure(exc)
             if not retryable or attempt == max_attempts:
-                raise LLMUnavailableError(f"Gemini no respondió ({model}): {reason}") from exc
+                raise _unavailable(f"Gemini no respondió ({model}): {reason}", exc) from exc
             delay = base_delay * 2 ** (attempt - 1) * random.uniform(0.75, 1.25)  # noqa: S311
             logger.warning("gemini %s, reintento %d en %.1fs", reason, attempt, delay)
             time.sleep(delay)
