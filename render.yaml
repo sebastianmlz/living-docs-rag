@@ -1,19 +1,17 @@
-# Blueprint de Render: la API en producción. Render lo lee al crear el servicio (New > Blueprint).
-# Python sale de .python-version, y uv lo instala Render solo porque hay un uv.lock en la raíz.
+# Blueprint de Render: la API en producción. Render lo lee al crear el servicio (New > Blueprint) y en
+# cada sync. Render construye el Dockerfile del repo: la misma imagen que se prueba en local y en CI.
 services:
   - type: web
     name: living-docs-rag-api
-    runtime: python
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
     # La misma región que la base en Neon (AWS us-east-2): si no, cada consulta cruza el continente.
     region: ohio
     branch: main
-    # Despliega solo si el CI de GitHub (lint + tests) pasó en ese commit.
+    # Despliega solo si el CI de GitHub (lint, tests y build de la imagen) pasó en ese commit.
     autoDeployTrigger: checksPass
-    # Sin las dependencias de desarrollo (pytest, ruff...): menos que instalar y menos superficie.
-    buildCommand: uv sync --locked --no-dev
-    # --no-sync: `uv run` a secas volvería a sincronizar e instalaría también las de desarrollo.
-    startCommand: uv run --no-sync uvicorn ldr.api.main:app --host 0.0.0.0 --port $PORT
     # /health no toca la base: Render la llama seguido y así Neon puede suspenderse.
     healthCheckPath: /health
     envVars:
@@ -24,12 +22,7 @@ services:
         sync: false
       - key: CLIENT_HASH_SALT
         generateValue: true
-      # Embeddings por API: el modelo local ocupa ~590 MB y el plan gratis tiene 512 MB.
-      - key: EMBEDDING_MODEL
-        value: gemini-embedding-2:768
-      # El reranker usó ~4 GB de RAM en los evals: apagado, /ask con rerank=true responde 400.
-      - key: RERANK_ENABLED
-        value: "false"
+      # EMBEDDING_MODEL y RERANK_ENABLED vienen fijos en la imagen: no trae el modelo local.
       - key: ASK_DAILY_LIMIT
         value: "5"
       # Cloudflare (delante de Render) pone aquí la IP real. X-Forwarded-For se puede falsificar.

@@ -9,9 +9,9 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.162.0",
-    "fastembed>=0.9.1",
     "google-genai>=2.34.0",
     "httpx>=0.28.1",
+    "numpy>=2.5.4",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.16.2",
@@ -34,6 +34,15 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.3",
 ]
+# Modelo local de embeddings y reranker (fastembed + onnxruntime, ~0.5 GB instalado): desarrollo,
+# ingesta y evals sin gastar cuota. Producción usa embeddings por API y no los instala (ver Dockerfile).
+local = [
+    "fastembed>=0.9.1",
+]
+
+[tool.uv]
+# `uv sync` a secas instala todo, como antes. La imagen de producción usa --no-default-groups.
+default-groups = ["dev", "local"]
 
 [tool.ruff]
 line-length = 100
@@ -55,7 +64,8 @@ addopts = "-q"
 
 [tool.poe.tasks]
 up = { cmd = "docker compose up -d --wait", help = "Levanta Postgres y espera hasta que responda" }
-down = { cmd = "docker compose down", help = "Apaga Postgres (los datos se conservan)" }
+up-all = { cmd = "docker compose --profile api up -d --build --wait", help = "Postgres + la API con la imagen de producción en :8080 (usa GEMINI_API_KEY del .env)" }
+down = { cmd = "docker compose --profile api down", help = "Apaga Postgres y la API (los datos se conservan)" }
 migrate = { cmd = "python -m ldr.migrate", help = "Aplica las migraciones pendientes" }
 ingest = { cmd = "python -m ldr.ingest", help = "Ingesta incremental del corpus (acepta --limit N y --force)" }
 search = { cmd = "python -m ldr.retrieve", help = "Compara búsqueda vectorial, léxica e híbrida: poe search \"pregunta\"" }

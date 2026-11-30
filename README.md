@@ -97,7 +97,7 @@ Answers and verdicts are cached in `.cache/evals/`, keyed by model and full prom
 
 ## Stack
 
-Python 3.12 · uv · FastAPI · PostgreSQL 16 + pgvector · psycopg 3 · fastembed · Google Gen AI SDK · pytest · ruff · GitHub Actions
+Python 3.12 · uv · FastAPI · PostgreSQL + pgvector · psycopg 3 · fastembed · Google Gen AI SDK · pytest · ruff · Docker · GitHub Actions · Render · Neon
 
 ## Running it locally
 
@@ -126,11 +126,20 @@ curl -N -X POST http://127.0.0.1:8000/ask \
   -d '{"question": "How do I add custom headers to an HTTPException?"}'
 ```
 
+## Deployment
+
+The API runs on Render's free plan from the [`Dockerfile`](Dockerfile), described in [`render.yaml`](render.yaml), with the database on Neon. Both are in the same region.
+
+- **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API uses about 75 MB of RAM. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
+- **Deploys** happen only after CI passes, and CI builds the image and checks that it starts.
+- **Configuration** comes from environment variables. Secrets are set in Render, never in the repo.
+
 ## Tasks
 
 | Command | What it does |
 |---|---|
 | `uv run poe up` / `down` | Start / stop Postgres |
+| `uv run poe up-all` | Postgres plus the API built from the production image, on port 8080 (needs `GEMINI_API_KEY`) |
 | `uv run poe migrate` | Apply pending SQL migrations |
 | `uv run poe ingest` | Incremental ingestion (`--limit N`, `--force`) |
 | `uv run poe search "..."` | Compare vector, full-text and hybrid search (`--rerank`, `--strategy recursive`) |

@@ -1,0 +1,11 @@
+# Lista de PERMITIDOS: se ignora todo y solo entra a la imagen lo necesario para correr la API.
+# Así un .env con secretos, el .venv local o un archivo nuevo nunca terminan dentro de la imagen.
+*
+!pyproject.toml
+!uv.lock
+# uv_build lo exige: pyproject.toml lo declara como readme del paquete.
+!README.md
+!src/
+!db/
+# Nada de cachés de Python aunque estén dentro de src/.
+**/__pycache__

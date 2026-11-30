@@ -45,3 +45,24 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run python -m ldr.migrate
       - run: uv run pytest
+
+  # La imagen que despliega Render: si no construye o no arranca, el deploy no ocurre (Render espera
+  # a que el CI pase: autoDeployTrigger: checksPass en render.yaml).
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: docker build -t living-docs-rag-api:ci .
+
+      # Arranca el contenedor y espera a que /health responda. /health no toca la base ni a Gemini,
+      # así que basta una key falsa: lo que se prueba es que la imagen arranca.
+      - name: Smoke test
+        run: |
+          docker run -d --name api -p 8000:8000 -e GEMINI_API_KEY=ci-dummy living-docs-rag-api:ci
+          for i in $(seq 1 30); do
+            if curl -fs localhost:8000/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
