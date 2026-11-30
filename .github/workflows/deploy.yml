@@ -20,6 +20,12 @@ on:
 permissions:
   contents: read
 
+# Sin esto, GitHub corre los scripts con `bash -e` SIN pipefail: en `curl ... | jq`, si curl falla
+# el paso sigue como si nada (así falló el primer smoke test). Con `shell: bash` es -eo pipefail.
+defaults:
+  run:
+    shell: bash
+
 # Un deploy a la vez y sin cancelar uno a medias: si llegan dos seguidos, el segundo espera.
 concurrency:
   group: deploy-production

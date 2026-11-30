@@ -20,6 +20,12 @@ on:
 permissions:
   contents: read
 
+# Sin esto, GitHub corre los scripts con `bash -e` SIN pipefail: en `curl ... | jq`, si curl falla
+# el paso sigue como si nada (así falló el primer smoke test). Con `shell: bash` es -eo pipefail.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ci-${{ github.ref }}
   # En un PR, un push nuevo deja obsoleta la corrida anterior. En main no se cancela: cada commit que
@@ -135,12 +141,16 @@ jobs:
         run: |
           docker run -d --name api -p 8000:8000 -e GEMINI_API_KEY=ci-dummy "$IMAGE:$TAG"
           for _ in $(seq 1 30); do
-            if version=$(curl -fs localhost:8000/health | jq -r .version); then
+            # Primero que responda; recién después se lee la versión.
+            if body=$(curl -fs localhost:8000/health); then
+              version=$(jq -r .version <<< "$body")
               [ "$version" = "$TAG" ] && exit 0
-              echo "::error::la imagen dice ser '$version', se esperaba '$TAG'"; exit 1
+              echo "::error::la imagen dice ser '$version', se esperaba '$TAG'"
+              exit 1
             fi
             sleep 1
           done
+          echo "::error::la imagen no respondió /health en 30 s"
           docker logs api
           exit 1
 
