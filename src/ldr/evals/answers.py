@@ -296,13 +296,14 @@ def main() -> None:
     settings = get_settings()
     if settings.gemini_api_key is None:
         raise SystemExit("Falta GEMINI_API_KEY en .env")
-    # El MISMO modelo que responde en /ask (no el rápido): se mide lo que ve el usuario. Reintentos
-    # largos como en golden_gen: un lote puede esperar a que se le pase la saturación a Gemini.
+    # El MISMO modelo que responde en /ask (no el rápido): se mide lo que ve el usuario. Solo 2
+    # intentos: en el free tier los 503 y timeouts también descuentan de los 20 requests/día, y con 5
+    # intentos una sola pregunta, mientras Gemini está saturado, se come un cuarto del día.
     llm = GeminiClient(
         settings.gemini_api_key.get_secret_value(),
         settings.gemini_model,
         timeout_s=60,
-        max_attempts=5,
+        max_attempts=2,
         base_delay=5.0,
     )
     items = load(args.golden)
