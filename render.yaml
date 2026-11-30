@@ -1,17 +1,18 @@
 # Blueprint de Render: la API en producción. Render lo lee al crear el servicio (New > Blueprint) y en
-# cada sync. Render construye el Dockerfile del repo: la misma imagen que se prueba en local y en CI.
+# cada sync.
+#
+# Render NO construye nada: corre la imagen que el CI de GitHub construyó, probó, escaneó y publicó en
+# ghcr.io. Cada deploy lo pide deploy.yml por digest (la versión exacta) mediante el deploy hook.
 services:
   - type: web
     name: living-docs-rag-api
-    runtime: docker
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    runtime: image
+    image:
+      # El deploy hook solo cambia el tag o el digest: el resto tiene que coincidir con esta URL.
+      url: ghcr.io/sebastianmlz/living-docs-rag-api:latest
     plan: free
     # La misma región que la base en Neon (AWS us-east-2): si no, cada consulta cruza el continente.
     region: ohio
-    branch: main
-    # Despliega solo si el CI de GitHub (lint, tests y build de la imagen) pasó en ese commit.
-    autoDeployTrigger: checksPass
     # /health no toca la base: Render la llama seguido y así Neon puede suspenderse.
     healthCheckPath: /health
     envVars:
