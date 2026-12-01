@@ -1,7 +1,7 @@
 [project]
 name = "ldr"
-version = "0.1.0"
-description = "Add your description here"
+version = "1.0.0"
+description = "Retrieval-augmented question answering API over the FastAPI documentation, with streamed answers, citations and an evaluation suite."
 readme = "README.md"
 authors = [
     { name = "Sebastian Mendez Lopez", email = "sebamendex11@gmail.com" }
@@ -19,9 +19,6 @@ dependencies = [
     "sse-starlette>=3.6.0",
     "uvicorn[standard]>=0.54.0",
 ]
-
-[project.scripts]
-ldr = "ldr:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

@@ -671,7 +671,7 @@ wheels = [
 
 [[package]]
 name = "ldr"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "." }
 default-groups = ["dev", "local"]
 dependencies = [

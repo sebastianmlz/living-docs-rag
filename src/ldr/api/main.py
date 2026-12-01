@@ -3,6 +3,7 @@ import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from importlib.metadata import version
 from typing import Annotated
 
 import psycopg
@@ -56,7 +57,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="living-docs-rag", version="0.1.0", lifespan=lifespan)
+# La versión sale del paquete (pyproject.toml): una sola fuente de verdad, que es la que lleva el tag.
+app = FastAPI(title="living-docs-rag", version=version("ldr"), lifespan=lifespan)
 # Una pregunta de 1000 caracteres ocupa unos pocos KB en JSON: 16 KB deja margen de sobra.
 app.add_middleware(BodySizeLimit, max_bytes=16 * 1024)
 # CORS va último para quedar por FUERA de los demás: así también los errores (413, 429) llevan sus
