@@ -4,7 +4,7 @@ A retrieval-augmented question answering API over the [FastAPI documentation](ht
 
 Ask in Spanish or English and get a streamed answer that cites the exact documentation section it came from.
 
-> Work in progress. Ingestion, search, generation and evaluation work end to end; the web frontend and deployment are next.
+> **Live API:** [living-docs-rag-api.onrender.com/docs](https://living-docs-rag-api.onrender.com/docs). It runs on free tiers: the first request after a while idle takes about 50 seconds to wake the server, and each visitor gets 5 questions a day. The web frontend is next.
 
 ## How it works
 
@@ -187,5 +187,6 @@ tests/
 - [x] Streamed answers with citations
 - [x] Evaluation: golden question set, recall@k / MRR / nDCG, abstention, LLM-as-judge
 - [ ] Next.js frontend
-- [ ] Deployment (Render + Neon) and scheduled re-ingestion
+- [x] Deployment: Docker image built once in CI, deployed to Render by digest and verified, Neon for Postgres
+- [ ] Scheduled re-ingestion
 - [ ] Prompt-injection tests and evals in CI
