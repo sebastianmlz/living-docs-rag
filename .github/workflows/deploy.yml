@@ -48,7 +48,9 @@ jobs:
       name: production
       url: ${{ vars.API_URL }}
     env:
-      IMAGE: ghcr.io/${{ github.repository }}
+      # Fijo, no `ghcr.io/${{ github.repository }}`: el repo se renombró a living-docs-rag, y Render corre
+      # este paquete (render.yaml). El deploy hook rechaza una imagen con otro nombre.
+      IMAGE: ghcr.io/sebastianmlz/living-docs-rag-api
       SHA: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
       API_URL: ${{ vars.API_URL }}
     steps:
