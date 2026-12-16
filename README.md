@@ -1,10 +1,12 @@
-# living-docs-rag-api
+# living-docs-rag
 
 A retrieval-augmented question answering API over the [FastAPI documentation](https://fastapi.tiangolo.com/), built piece by piece without an orchestration framework so every step is visible: how documents are chunked, how the index stays in sync with a source that keeps changing, how search results are ranked, and what the model actually receives.
 
 Ask in Spanish or English and get a streamed answer that cites the exact documentation section it came from.
 
-> **Live API:** [living-docs-rag-api.onrender.com/docs](https://living-docs-rag-api.onrender.com/docs). It runs on free tiers: the first request after a while idle takes about 50 seconds to wake the server, and each visitor gets 5 questions a day. The web frontend is next.
+> **Try it:** [living-docs-rag-web.vercel.app](https://living-docs-rag-web.vercel.app), the web app ([source](https://github.com/sebastianmlz/living-docs-rag-web)). The API itself is at [living-docs-rag-api.onrender.com/docs](https://living-docs-rag-api.onrender.com/docs). It runs on free tiers: the first request after a while idle takes about 50 seconds to wake the server, and each visitor gets 5 questions a day.
+
+![The web app answering a question about Depends, with numbered citations and the documentation sections they come from](https://raw.githubusercontent.com/sebastianmlz/living-docs-rag-web/main/docs/images/answer.png)
 
 ## How it works
 
@@ -186,7 +188,7 @@ tests/
 - [x] Vector, full-text and hybrid search with reranking
 - [x] Streamed answers with citations
 - [x] Evaluation: golden question set, recall@k / MRR / nDCG, abstention, LLM-as-judge
-- [ ] Next.js frontend
+- [x] Next.js frontend: [living-docs-rag-web](https://github.com/sebastianmlz/living-docs-rag-web), live on Vercel
 - [x] Deployment: Docker image built once in CI, deployed to Render by digest and verified, Neon for Postgres
 - [ ] Scheduled re-ingestion
 - [ ] Prompt-injection tests and evals in CI
