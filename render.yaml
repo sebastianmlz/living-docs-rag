@@ -29,4 +29,10 @@ services:
       # Cloudflare (delante de Render) pone aquí la IP real. X-Forwarded-For se puede falsificar.
       - key: CLIENT_IP_HEADER
         value: CF-Connecting-IP
-      # CORS_ORIGINS y CORS_ORIGIN_REGEX se agregan cuando exista el frontend en Vercel.
+      # El frontend en Vercel. localhost:3000 se queda porque el `pnpm dev` del front apunta a producción.
+      - key: CORS_ORIGINS
+        value: '["http://localhost:3000","https://living-docs-rag-web.vercel.app"]'
+      # Las URLs de preview del proyecto. Vercel recorta el nombre ("living-docs-rag-<hash>-..."), por eso
+      # no exige "-web"; el nombre del equipo al final es lo que lo hace específico.
+      - key: CORS_ORIGIN_REGEX
+        value: 'https://living-docs-rag-[a-z0-9-]+-sebastian-mendez-lopezs-projects\.vercel\.app'
