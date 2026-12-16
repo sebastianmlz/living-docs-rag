@@ -35,7 +35,9 @@ concurrency:
 env:
   # La misma versión de uv que en local y en el Dockerfile.
   UV_VERSION: "0.13.6"
-  IMAGE: ghcr.io/${{ github.repository }}
+  # Fijo, no `ghcr.io/${{ github.repository }}`: el repo se renombró a living-docs-rag, y Render corre
+  # este paquete (render.yaml). El deploy hook rechaza una imagen con otro nombre.
+  IMAGE: ghcr.io/sebastianmlz/living-docs-rag-api
 
 # Actions de terceros fijadas por SHA (el comentario dice la versión): un tag se puede mover, un SHA
 # no. Dependabot las mantiene al día (.github/dependabot.yml).
@@ -134,6 +136,10 @@ jobs:
             org.opencontainers.image.revision=${{ env.TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # La etapa final se rehace siempre, con la última imagen base: trae los parches de Debian
+          # del día. Las dependencias (etapa build) siguen saliendo de la caché.
+          no-cache-filters: runtime
+          pull: true
 
       # La imagen arranca y dice ser la versión de este commit. /health no toca la base ni a
       # Gemini, así que basta una key falsa.

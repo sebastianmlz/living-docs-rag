@@ -63,6 +63,15 @@ def test_classify_exact_and_tolerant_of_quotes_and_bold():
     assert classify(f"**{NO_ANSWER}**") == "abstained"
 
 
+def test_classify_tolerates_italics_and_inline_code():
+    # Lo mismo que tolera el frontend: sin esto, los evals contarían como "answered" una abstención
+    # que la web sí muestra como "no encontrado".
+    assert classify(f"_{NO_ANSWER}_") == "abstained"
+    assert classify(f"*_{NO_ANSWER}_*") == "abstained"
+    assert classify(f"`{NO_ANSWER}`") == "abstained"
+    assert classify(f"Usa `None` [1]. _{NO_ANSWER}_") == "mixed"
+
+
 def test_classify_mixed_when_it_answers_and_also_abstains():
     assert classify(f"Usa `None` como default [1]. {NO_ANSWER}") == "mixed"
 
