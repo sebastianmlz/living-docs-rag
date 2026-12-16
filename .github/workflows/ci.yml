@@ -35,7 +35,9 @@ concurrency:
 env:
   # La misma versión de uv que en local y en el Dockerfile.
   UV_VERSION: "0.13.6"
-  IMAGE: ghcr.io/${{ github.repository }}
+  # Fijo, no `ghcr.io/${{ github.repository }}`: el repo se renombró a living-docs-rag, y Render corre
+  # este paquete (render.yaml). El deploy hook rechaza una imagen con otro nombre.
+  IMAGE: ghcr.io/sebastianmlz/living-docs-rag-api
 
 # Actions de terceros fijadas por SHA (el comentario dice la versión): un tag se puede mover, un SHA
 # no. Dependabot las mantiene al día (.github/dependabot.yml).
