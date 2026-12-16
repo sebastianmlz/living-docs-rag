@@ -31,7 +31,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups
 
 # ---------- 2. runtime ----------
-FROM python:${PYTHON_VERSION}-slim-trixie
+# El CI no cachea esta etapa (no-cache-filters en ci.yml): si no, el `apt-get upgrade` de abajo quedaría
+# congelado en la caché y los parches nuevos de Debian no llegarían a la imagen.
+FROM python:${PYTHON_VERSION}-slim-trixie AS runtime
 
 # Parches de seguridad de Debian: la imagen oficial de Python se reconstruye cada tanto, y entre medio
 # Debian publica arreglos (Trivy encontró uno en libzstd1 que la última imagen base aún no traía).
