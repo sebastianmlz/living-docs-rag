@@ -134,6 +134,10 @@ jobs:
             org.opencontainers.image.revision=${{ env.TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          # La etapa final se rehace siempre, con la última imagen base: trae los parches de Debian
+          # del día. Las dependencias (etapa build) siguen saliendo de la caché.
+          no-cache-filters: runtime
+          pull: true
 
       # La imagen arranca y dice ser la versión de este commit. /health no toca la base ni a
       # Gemini, así que basta una key falsa.
