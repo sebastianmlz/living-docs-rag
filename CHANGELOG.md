@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **CORS.** The blueprint now allows the deployed frontend (https://living-docs-rag-web.vercel.app) and its Vercel preview URLs, alongside `localhost:3000`.
+
 ## [1.0.0] - 2026-11-30
 
 First complete version of the backend, running in production.
