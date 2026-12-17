@@ -1,5 +1,6 @@
 """El prompt real que ve el modelo. En LangChain esto vive escondido dentro de la chain."""
 
+from ldr.generate.language import detect_language
 from ldr.retrieve.hit import Hit
 
 NO_ANSWER = (
@@ -28,10 +29,23 @@ def _escape(text: str) -> str:
     return text.replace("</source", "</ source").replace("<source", "< source")
 
 
+# Orden explícita de idioma que se inserta antes de la pregunta cuando se detecta español o inglés.
+# En inglés se repite NO_ANSWER literal para que el modelo no la traduzca: el frontend la reconoce así.
+_LANGUAGE_INSTRUCTION = {
+    "en": (
+        "Answer in English. If the sources do not contain enough information, "
+        f'reply with the exact phrase without translating it: "{NO_ANSWER}"'
+    ),
+    "es": "Responde en español.",
+}
+
+
 def build_user_message(question: str, hits: list[Hit]) -> str:
     sources = "\n\n".join(
         f'<source id="{i}" section="{_escape(hit.section)}" url="{hit.citation_url}">\n'
         f"{_escape(hit.content)}\n</source>"
         for i, hit in enumerate(hits, start=1)
     )
-    return f"<sources>\n{sources}\n</sources>\n\nPregunta: {question}"
+    lang = detect_language(question)
+    instruction = f"\n\n{_LANGUAGE_INSTRUCTION[lang]}" if lang else ""
+    return f"<sources>\n{sources}\n</sources>{instruction}\n\nPregunta: {question}"

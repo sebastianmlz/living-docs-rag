@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Answers in the wrong language.** The system prompt is in Spanish and asked the model to answer in the question's language, but short or informal English questions still got Spanish answers (seen in production on 2026-12-16). The code now detects Spanish or English from the question, without new dependencies, and adds an explicit instruction next to it; the "not found" sentence stays untranslated so the frontend still recognizes it. Questions made only of code names get no instruction, as before.
 - **Long answers cut at 30 seconds.** The Gemini SDK sends its HTTP timeout as the server deadline too (`X-Server-Timeout`), so Gemini stopped any answer that took longer than 30 s with `504 DEADLINE_EXCEEDED`, even while text was still arriving. Seen in production on 2026-12-16. Gemini now gets 120 s for the whole answer, while each HTTP step still times out after 30 s.
 
 ### Changed
