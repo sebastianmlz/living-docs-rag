@@ -64,6 +64,22 @@ def _unavailable(message: str, exc: Exception) -> LLMUnavailableError:
     return error(message)
 
 
+def http_options(timeout_s: float, server_timeout_s: float) -> types.HttpOptions:
+    """Dos plazos distintos, que el SDK junta en uno si no se le dice otra cosa.
+
+    - `timeout_s`: lo que httpx espera por cada paso (conectar, cada pedazo que llega). Sin él, un
+      modelo que no responde deja el request colgado para siempre.
+    - `server_timeout_s`: lo que Gemini tiene para la respuesta COMPLETA. El SDK lo manda en el
+      header X-Server-Timeout y, si falta, usa `timeout_s`: con 30 s, Gemini cortaba con
+      504 DEADLINE_EXCEEDED toda respuesta que tardara más, aunque siguiera llegando texto
+      (en los evals, 12 de 60 respuestas pasaron los 30 s; en producción se vio el 2026-12-16).
+    """
+    return types.HttpOptions(
+        timeout=int(timeout_s * 1000),
+        headers={"X-Server-Timeout": str(int(server_timeout_s))},
+    )
+
+
 class GeminiClient:
     def __init__(
         self,
@@ -71,13 +87,13 @@ class GeminiClient:
         model: str,
         *,
         timeout_s: float = 30.0,
+        server_timeout_s: float = 120.0,
         max_attempts: int = 3,
         base_delay: float = 1.0,
     ) -> None:
         self.model = model
-        # Sin timeout, un modelo que no responde deja el request colgado para siempre.
         self._client = genai.Client(
-            api_key=api_key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000))
+            api_key=api_key, http_options=http_options(timeout_s, server_timeout_s)
         )
         self._max_attempts = max_attempts
         self._base_delay = base_delay
