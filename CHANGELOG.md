@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Long answers cut at 30 seconds.** The Gemini SDK sends its HTTP timeout as the server deadline too (`X-Server-Timeout`), so Gemini stopped any answer that took longer than 30 s with `504 DEADLINE_EXCEEDED`, even while text was still arriving. Seen in production on 2026-12-16. Gemini now gets 120 s for the whole answer, while each HTTP step still times out after 30 s.
+
 ### Changed
 
 - **CORS.** The blueprint now allows the deployed frontend (https://living-docs-rag-web.vercel.app) and its Vercel preview URLs, alongside `localhost:3000`.
