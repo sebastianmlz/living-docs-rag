@@ -50,6 +50,8 @@ def _failure(exc: Exception) -> tuple[bool, str]:
         return exc.code in RETRYABLE, reason
     if isinstance(exc, httpx2.TimeoutException):
         return True, "timeout"
+    if isinstance(exc, httpx2.TransportError):
+        return True, f"network error ({type(exc).__name__})"
     raise exc
 
 
@@ -118,7 +120,7 @@ class GeminiClient:
                     usage = chunk.usage_metadata
                 if chunk.text:
                     yield Delta(text=chunk.text)
-        except (errors.APIError, httpx2.TimeoutException) as exc:
+        except (errors.APIError, httpx2.TransportError) as exc:
             # A mitad de la respuesta ya no se puede reintentar: el usuario ya vio una parte.
             raise _unavailable(f"Gemini cortó la respuesta: {_failure(exc)[1]}", exc) from exc
         if usage:
@@ -181,7 +183,7 @@ def with_retries[T](
     for attempt in range(1, max_attempts + 1):
         try:
             return call()
-        except (errors.APIError, httpx2.TimeoutException) as exc:
+        except (errors.APIError, httpx2.TransportError) as exc:
             retryable, reason = _failure(exc)
             if not retryable or attempt == max_attempts:
                 raise _unavailable(f"Gemini no respondió ({model}): {reason}", exc) from exc
