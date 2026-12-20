@@ -110,6 +110,9 @@ class GeminiClient:
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
         )
 
+    def close(self) -> None:
+        self._client.close()
+
     def stream(self, system: str, user: str) -> Iterator[Delta]:
         config = self._config.model_copy(update={"system_instruction": system})
         chunks = self._open_stream(user, config)

@@ -118,6 +118,9 @@ class GeminiEmbedder:
         self._base_delay = base_delay
         self._pacer = pacer or Pacer(tokens_per_minute, requests_per_minute)
 
+    def close(self) -> None:
+        self._client.close()
+
     def embed_documents(self, items: list[tuple[str, str]]) -> list[np.ndarray]:
         texts = [DOCUMENT_TEMPLATE.format(title=t or "none", text=x) for t, x in items]
         vectors: list[np.ndarray] = []

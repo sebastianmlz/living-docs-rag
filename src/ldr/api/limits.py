@@ -98,9 +98,12 @@ class BodySizeLimit:
             length = dict(scope["headers"]).get(b"content-length")
             # Sin Content-Length (cuerpo "chunked") no se sabe el tamaño sin leerlo: se rechaza. Los
             # navegadores siempre lo mandan cuando el cuerpo es un string.
-            if length is None or not length.isdigit() or int(length) > self.max_bytes:
-                status = 411 if length is None else 413
+            if length is None:
+                detail = {"code": "length_required", "message": "Falta el header Content-Length."}
+                await JSONResponse({"detail": detail}, status_code=411)(scope, receive, send)
+                return
+            if not length.isdigit() or int(length) > self.max_bytes:
                 detail = {"code": "body_too_large", "message": "El request es demasiado grande."}
-                await JSONResponse({"detail": detail}, status_code=status)(scope, receive, send)
+                await JSONResponse({"detail": detail}, status_code=413)(scope, receive, send)
                 return
         await self.app(scope, receive, send)
