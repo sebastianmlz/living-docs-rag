@@ -97,6 +97,7 @@ def test_ask_validates_the_request(client) -> None:
     http, _llm = client
 
     assert http.post("/ask", json={"question": "hi"}).status_code == 422  # muy corta
+    assert http.post("/ask", json={"question": "   "}).status_code == 422  # solo espacios
     assert http.post("/ask", json={"question": "valid question", "k": 50}).status_code == 422
 
 

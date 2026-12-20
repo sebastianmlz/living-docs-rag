@@ -9,7 +9,7 @@ from typing import Annotated
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sse_starlette import EventSourceResponse
 
 from ldr.api.limits import BodySizeLimit, client_ip, client_key, record_ask
@@ -86,6 +86,8 @@ def get_services(request: Request) -> Services:
 
 
 class AskRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     question: str = Field(min_length=3, max_length=1000)
     # vector y no hybrid: en los evals (evals/results/20261122-131606.json) vector sacó 0.89 de recall@5
     # contra 0.76 de hybrid y nunca perdió en una pregunta. La léxica es débil (y casi nula en
