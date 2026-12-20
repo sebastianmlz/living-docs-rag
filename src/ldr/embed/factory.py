@@ -2,7 +2,13 @@ from ldr.config import Settings
 from ldr.embed.base import Embedder
 
 
-def make_embedder(settings: Settings, model: str | None = None) -> Embedder:
+def make_embedder(
+    settings: Settings,
+    model: str | None = None,
+    *,
+    max_attempts: int | None = None,
+    base_delay: float | None = None,
+) -> Embedder:
     """El embedder que pide la configuración (EMBEDDING_MODEL), o `model` si se pasa.
 
     - "google/embeddinggemma-300m": local, con fastembed (desarrollo y evals sin gastar cuota).
@@ -17,7 +23,14 @@ def make_embedder(settings: Settings, model: str | None = None) -> Embedder:
         if settings.gemini_api_key is None:
             raise ValueError(f"{name} necesita GEMINI_API_KEY en .env")
         base, _, dim = name.partition(":")
-        return GeminiEmbedder(settings.gemini_api_key.get_secret_value(), base, int(dim or 768))
+        kwargs: dict = {}
+        if max_attempts is not None:
+            kwargs["max_attempts"] = max_attempts
+        if base_delay is not None:
+            kwargs["base_delay"] = base_delay
+        return GeminiEmbedder(
+            settings.gemini_api_key.get_secret_value(), base, int(dim or 768), **kwargs
+        )
 
     from ldr.embed.fastembed_impl import FastembedEmbedder
 

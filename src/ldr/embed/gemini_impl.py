@@ -95,6 +95,7 @@ class GeminiEmbedder:
         requests_per_minute: int = 90,
         max_texts_per_request: int = 50,
         max_tokens_per_request: int = 12_000,
+        timeout_s: float = 30.0,
         max_attempts: int = 5,
         base_delay: float = 5.0,
         pacer: Pacer | None = None,
@@ -105,7 +106,10 @@ class GeminiEmbedder:
         # así que 768 y 1536 del mismo modelo son modelos distintos para la base.
         self.model_name = f"{model}:{dim}"
         self._client = genai.Client(
-            api_key=api_key, http_options=types.HttpOptions(api_version=GEMINI_API_VERSION)
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                api_version=GEMINI_API_VERSION, timeout=int(timeout_s * 1000)
+            ),
         )
         self._config = types.EmbedContentConfig(output_dimensionality=dim)
         self._max_texts = max_texts_per_request
