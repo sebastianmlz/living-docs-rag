@@ -56,7 +56,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # Con embeddings por API no hay nada que cargar, y el warmup gastaría un request de cuota.
         services.embedder.embed_query("warmup")
     app.state.services = services
-    yield
+    try:
+        yield
+    finally:
+        if hasattr(services.embedder, "close"):
+            services.embedder.close()
+        if services.llm is not None and hasattr(services.llm, "close"):
+            services.llm.close()
 
 
 # La versión sale del paquete (pyproject.toml): una sola fuente de verdad, que es la que lleva el tag.

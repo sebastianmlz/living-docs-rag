@@ -235,6 +235,21 @@ def test_oversized_bodies_are_rejected_before_parsing(client) -> None:
     response = http.post("/ask", content=huge, headers={"Content-Type": "application/json"})
 
     assert response.status_code == 413
+    assert response.json()["detail"]["code"] == "body_too_large"
+    assert llm.calls == 0
+
+
+def test_missing_content_length_returns_411_length_required(client) -> None:
+    http, llm = client
+
+    response = http.post(
+        "/ask",
+        content=iter([b'{"question": "valid question"}']),
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 411
+    assert response.json()["detail"]["code"] == "length_required"
     assert llm.calls == 0
 
 
