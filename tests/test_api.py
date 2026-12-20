@@ -1,5 +1,6 @@
 import json
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -234,4 +235,22 @@ def test_oversized_bodies_are_rejected_before_parsing(client) -> None:
     response = http.post("/ask", content=huge, headers={"Content-Type": "application/json"})
 
     assert response.status_code == 413
+    assert llm.calls == 0
+
+
+def test_db_operational_error_is_503_not_500(client) -> None:
+    http, llm = client
+
+    def broken_db():
+        raise psycopg.OperationalError("connection timeout")
+
+    app.dependency_overrides[get_db] = broken_db
+    response = http.post(
+        "/ask", json={"question": "valid question"}, headers={"Origin": "http://localhost:3000"}
+    )
+
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "unavailable"
+    assert "connection timeout" not in response.json()["detail"]["message"]
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
     assert llm.calls == 0
