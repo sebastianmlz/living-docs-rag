@@ -1,7 +1,8 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,9 +51,17 @@ class Settings(BaseSettings):
     # quedara habilitado, un request con rerank=true podría tumbar el servidor.
     rerank_enabled: bool = True
     warmup_models: bool = True
-    # Commit desplegado (lo pone el Dockerfile). /health lo devuelve: así el deploy puede comprobar que
-    # producción ya corre la versión nueva y no la anterior.
+    # Commit desplegado (lo pone el Dockerfile en Render, o VERCEL_GIT_COMMIT_SHA en Vercel).
+    # /health lo devuelve: así el deploy puede comprobar que producción ya corre la versión nueva.
     app_version: str = "dev"
+
+    @model_validator(mode="after")
+    def _fallback_vercel_sha(self) -> "Settings":
+        # El Dockerfile deja APP_VERSION=dev por defecto si no se pasa GIT_SHA en build;
+        # en Vercel Container Runtime el commit llega en VERCEL_GIT_COMMIT_SHA en runtime.
+        if self.app_version == "dev" and (sha := os.getenv("VERCEL_GIT_COMMIT_SHA")):
+            self.app_version = sha
+        return self
 
 
 @lru_cache
