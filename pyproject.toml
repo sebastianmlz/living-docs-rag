@@ -9,9 +9,9 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.0",
-    # <3: la versión 3 es un cambio mayor y los tests usan un Gemini falso; se sube tras probarla en vivo.
+    # El SDK 3 usa httpx2 por defecto y capturamos sus timeouts para reintentar.
     "google-genai>=3.9.0,<4",
-    "httpx>=0.28.1",
+    "httpx2>=2.18.1",
     "numpy>=2.5.4",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.6",

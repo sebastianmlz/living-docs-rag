@@ -716,7 +716,7 @@ default-groups = ["dev", "local"]
 dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },
-    { name = "httpx" },
+    { name = "httpx2" },
     { name = "numpy" },
     { name = "pgvector" },
     { name = "psycopg", extra = ["binary"] },
@@ -741,7 +741,7 @@ local = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.168.0" },
     { name = "google-genai", specifier = ">=3.9.0,<4" },
-    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "pgvector", specifier = ">=0.5.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.6" },

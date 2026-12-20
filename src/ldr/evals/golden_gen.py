@@ -452,7 +452,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    for noisy in ("httpx", "google_genai"):  # cada request y "AFC is enabled": ruido
+    for noisy in ("httpx2", "google_genai"):  # cada request y "AFC is enabled": ruido
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
     done: list[GoldenItem] = []

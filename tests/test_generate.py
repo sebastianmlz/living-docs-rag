@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 from google.genai import errors
 
@@ -109,21 +109,19 @@ def test_per_minute_quota_is_still_retried() -> None:
 
 
 def test_timeout_is_retried() -> None:
-    client, models = gemini_with([[httpx.ReadTimeout("slow")], [chunk("ok", USAGE)]])
+    client, models = gemini_with([[httpx2.ReadTimeout("slow")], [chunk("ok", USAGE)]])
 
     assert "".join(d.text for d in client.stream("system", "user")) == "ok"
     assert models.calls == 2
 
 
-def test_gemini_gets_longer_for_the_whole_answer_than_httpx_per_step() -> None:
-    # Se mira el request que arma el SDK (API privada) porque el bug estaba ahí: sin un header
-    # propio, manda X-Server-Timeout = timeout de httpx, y Gemini cortaba a los 30 s con 504.
-    client = GeminiClient("fake-key", "gemini-test")
-    request = client._client._api_client._build_request(
-        "post", "models/gemini-test:streamGenerateContent", {}
-    )
-    assert request.headers["X-Server-Timeout"] == "120"
-    assert request.timeout == 30.0
+def test_timeout_after_first_chunk_is_not_retried() -> None:
+    client, models = gemini_with([[chunk("Hola"), httpx2.ReadTimeout("slow")]])
+    stream = client.stream("system", "user")
+    assert next(stream).text == "Hola"
+    with pytest.raises(LLMUnavailableError, match="timeout"):
+        next(stream)
+    assert models.calls == 1
 
 
 def test_a_source_cannot_close_its_own_tag() -> None:

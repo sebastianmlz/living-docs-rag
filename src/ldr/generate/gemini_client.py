@@ -3,7 +3,7 @@ import random
 import time
 from collections.abc import Callable, Iterator
 
-import httpx
+import httpx2
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel
@@ -45,7 +45,7 @@ def _failure(exc: Exception) -> tuple[bool, str]:
                 reason += f": cuota diaria agotada, se renueva en ~{float(delay[:-1]) / 3600:.0f} h"
             return False, reason
         return exc.code in RETRYABLE, reason
-    if isinstance(exc, httpx.TimeoutException):
+    if isinstance(exc, httpx2.TimeoutException):
         return True, "timeout"
     raise exc
 
@@ -67,7 +67,7 @@ def _unavailable(message: str, exc: Exception) -> LLMUnavailableError:
 def http_options(timeout_s: float, server_timeout_s: float) -> types.HttpOptions:
     """Dos plazos distintos, que el SDK junta en uno si no se le dice otra cosa.
 
-    - `timeout_s`: lo que httpx espera por cada paso (conectar, cada pedazo que llega). Sin él, un
+    - `timeout_s`: lo que httpx2 espera por cada paso (conectar, cada pedazo que llega). Sin él, un
       modelo que no responde deja el request colgado para siempre.
     - `server_timeout_s`: lo que Gemini tiene para la respuesta COMPLETA. El SDK lo manda en el
       header X-Server-Timeout y, si falta, usa `timeout_s`: con 30 s, Gemini cortaba con
@@ -114,7 +114,7 @@ class GeminiClient:
                     usage = chunk.usage_metadata
                 if chunk.text:
                     yield Delta(text=chunk.text)
-        except (errors.APIError, httpx.TimeoutException) as exc:
+        except (errors.APIError, httpx2.TimeoutException) as exc:
             # A mitad de la respuesta ya no se puede reintentar: el usuario ya vio una parte.
             raise _unavailable(f"Gemini cortó la respuesta: {_failure(exc)[1]}", exc) from exc
         if usage:
@@ -177,7 +177,7 @@ def with_retries[T](
     for attempt in range(1, max_attempts + 1):
         try:
             return call()
-        except (errors.APIError, httpx.TimeoutException) as exc:
+        except (errors.APIError, httpx2.TimeoutException) as exc:
             retryable, reason = _failure(exc)
             if not retryable or attempt == max_attempts:
                 raise _unavailable(f"Gemini no respondió ({model}): {reason}", exc) from exc

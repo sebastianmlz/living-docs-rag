@@ -105,7 +105,7 @@ def main() -> None:
     parser.add_argument("--delay", type=float, default=6.0, help="segundos entre llamadas a Gemini")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    for noisy in ("httpx", "google_genai"):
+    for noisy in ("httpx2", "google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
     if settings.gemini_api_key is None:
