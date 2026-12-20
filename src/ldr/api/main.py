@@ -9,6 +9,7 @@ from typing import Annotated
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sse_starlette import EventSourceResponse
 
@@ -104,6 +105,15 @@ Db = Annotated[psycopg.Connection, Depends(get_db)]
 def error(code: str, message: str) -> dict[str, str]:
     """El `detail` de los errores de /ask: un `code` estable para el frontend y un mensaje para el usuario."""
     return {"code": code, "message": message}
+
+
+@app.exception_handler(psycopg.OperationalError)
+def db_unavailable(_request: Request, exc: psycopg.OperationalError) -> JSONResponse:
+    logging.getLogger(__name__).error("base de datos no disponible: %s", exc)
+    detail = error(
+        "unavailable", "La base de datos no está disponible ahora. Intenta en un momento."
+    )
+    return JSONResponse(status_code=503, content={"detail": detail})
 
 
 @app.get("/health")
