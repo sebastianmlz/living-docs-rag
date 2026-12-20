@@ -40,7 +40,8 @@ class Services:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     services = Services(
-        embedder=make_embedder(settings),
+        # En /ask online no conviene esperar los 5 reintentos con backoff largo pensados para ingesta.
+        embedder=make_embedder(settings, max_attempts=3, base_delay=1.0),
         # Construirlo no carga el modelo (se carga al primer uso), pero si no está habilitado ni existe.
         reranker=FastembedReranker(settings.reranker_model, settings.models_dir)
         if settings.rerank_enabled

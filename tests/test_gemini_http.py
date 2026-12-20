@@ -114,3 +114,16 @@ def test_sdk_embeddings_use_v1beta(server):
         assert requests[0][0].startswith("/v1beta/")
     finally:
         embedder._client.close()
+
+
+def test_sdk_embeddings_timeout_retries_until_unavailable(server):
+    responses, requests = server
+    responses.extend([None, None])
+    embedder = GeminiEmbedder("fake-key", dim=2, timeout_s=0.2, max_attempts=2, base_delay=0)
+    try:
+        with pytest.raises(LLMUnavailableError, match="timeout") as exc:
+            embedder.embed_query("test")
+        assert isinstance(exc.value.__cause__, httpx2.ReadTimeout)
+        assert len(requests) == 2
+    finally:
+        embedder._client.close()
