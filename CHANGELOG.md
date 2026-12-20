@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Vercel Container Runtime configuration.** Added `vercel.json` (`framework: "container"`, region `cle1` / AWS `us-east-2` alongside Neon) and `VERCEL_GIT_COMMIT_SHA` fallback for `APP_VERSION` so the existing `Dockerfile` can be evaluated on Vercel in parallel with Render.
+
 ### Fixed
 
 - **Answers in the wrong language.** The system prompt is in Spanish and asked the model to answer in the question's language, but short or informal English questions still got Spanish answers (seen in production on 2026-12-16). The code now detects Spanish or English from the question, without new dependencies, and adds an explicit instruction next to it; the "not found" sentence stays untranslated so the frontend still recognizes it. Questions made only of code names get no instruction, as before.
