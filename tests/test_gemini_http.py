@@ -7,25 +7,33 @@ from threading import Thread
 
 import httpx2
 import pytest
+from google import genai
+from google.genai import types
 
-from ldr.generate import gemini_client
+from ldr.embed.gemini_impl import GeminiEmbedder
+from ldr.generate.gemini_client import GeminiClient
 from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 
 
 @pytest.fixture
-def gemini(monkeypatch):
+def server(monkeypatch):
     responses = []
-    deadlines = []
+    requests = []
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):  # noqa: N802
             self.rfile.read(int(self.headers["Content-Length"]))
-            deadlines.append(self.headers.get("X-Server-Timeout"))
+            requests.append((self.path, self.headers.get("X-Server-Timeout")))
             code = responses.pop(0)
             if code is None:
                 time.sleep(0.5)
                 return
             self.send_response(code)
+            if code == 200 and ":batchEmbedContents" in self.path:
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(b'{"embeddings":[{"values":[0.0,1.0]}]}')
+                return
             if code == 200:
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
@@ -42,48 +50,67 @@ def gemini(monkeypatch):
                 error["details"] = [{"violations": [{"quotaId": "GenerateRequestsPerDay"}]}]
             self.wfile.write(json.dumps({"error": error}).encode())
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        original = gemini_client.http_options
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as httpd:
+        original = genai.Client
 
-        def local_options(timeout_s, server_timeout_s):
-            options = original(timeout_s, server_timeout_s)
-            options.base_url = f"http://127.0.0.1:{server.server_port}"
+        def local_client(*, api_key, http_options=None):
+            options = http_options or types.HttpOptions()
+            options.base_url = f"http://127.0.0.1:{httpd.server_port}"
             options.client_args = {"trust_env": False}
-            return options
+            return original(api_key=api_key, http_options=options)
 
-        monkeypatch.setattr(gemini_client, "http_options", local_options)
-        client = gemini_client.GeminiClient(
-            "fake-key", "gemini-test", timeout_s=0.2, max_attempts=2, base_delay=0
-        )
-        thread = Thread(target=server.serve_forever, args=(0.01,))
+        monkeypatch.delenv("GOOGLE_GENAI_API_VERSION", raising=False)
+        monkeypatch.setattr(genai, "Client", local_client)
+        thread = Thread(target=httpd.serve_forever, args=(0.01,))
         thread.start()
         try:
-            yield client, responses, deadlines
+            yield responses, requests
         finally:
-            client._client.close()
-            server.shutdown()
+            httpd.shutdown()
             thread.join()
 
 
+@pytest.fixture
+def gemini(server):
+    client = GeminiClient("fake-key", "gemini-test", timeout_s=0.2, max_attempts=2, base_delay=0)
+    try:
+        yield client, *server
+    finally:
+        client._client.close()
+
+
 def test_sdk_timeout_retries_until_unavailable(gemini):
-    client, responses, deadlines = gemini
+    client, responses, requests = gemini
     responses.extend([None, None])
     with pytest.raises(LLMUnavailableError, match="timeout") as exc:
         list(client.stream("system", "user"))
     assert isinstance(exc.value.__cause__, httpx2.ReadTimeout)
-    assert len(deadlines) == 2
+    assert len(requests) == 2
 
 
 def test_sdk_retries_503_then_streams_with_server_deadline(gemini):
-    client, responses, deadlines = gemini
+    client, responses, requests = gemini
     responses.extend([503, 200])
     assert list(client.stream("system", "user")) == [Delta("Hola"), Delta(usage=Usage(12, 3))]
-    assert deadlines == ["120", "120"]
+    assert [deadline for _, deadline in requests] == ["120", "120"]
+    for path, _ in requests:
+        assert path.startswith("/v1beta/")
 
 
 def test_sdk_daily_quota_is_not_retried(gemini):
-    client, responses, deadlines = gemini
+    client, responses, requests = gemini
     responses.append(429)
     with pytest.raises(QuotaExhaustedError, match="429 RESOURCE_EXHAUSTED"):
         list(client.stream("system", "user"))
-    assert len(deadlines) == 1
+    assert len(requests) == 1
+
+
+def test_sdk_embeddings_use_v1beta(server):
+    responses, requests = server
+    responses.append(200)
+    embedder = GeminiEmbedder("fake-key", dim=2, max_attempts=1)
+    try:
+        assert embedder.embed_query("test").tolist() == [0.0, 1.0]
+        assert requests[0][0].startswith("/v1beta/")
+    finally:
+        embedder._client.close()

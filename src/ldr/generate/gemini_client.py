@@ -12,6 +12,9 @@ from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Us
 
 logger = logging.getLogger(__name__)
 
+# Conservamos la API del SDK 2 porque algunos modelos solo están en beta. El paso a v1 se prueba aparte.
+GEMINI_API_VERSION = "v1beta"
+
 # 429 = te pasaste del límite de requests (muy común en el free tier); 500/503/504 = el servicio falló,
 # está saturado o no alcanzó a responder. Los demás (400 request mal armado, 403 key inválida) no se
 # arreglan reintentando.
@@ -75,6 +78,7 @@ def http_options(timeout_s: float, server_timeout_s: float) -> types.HttpOptions
       (en los evals, 12 de 60 respuestas pasaron los 30 s; en producción se vio el 2026-12-16).
     """
     return types.HttpOptions(
+        api_version=GEMINI_API_VERSION,
         timeout=int(timeout_s * 1000),
         headers={"X-Server-Timeout": str(int(server_timeout_s))},
     )
