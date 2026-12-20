@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from ldr.api.main import app, get_db
+from ldr.config import Settings
 
 
 def test_health_does_not_touch_the_database() -> None:
@@ -30,3 +31,12 @@ def test_health_db_reports_pgvector(conn) -> None:
     body = response.json()
     assert body["status"] == "ok"
     assert body["pgvector"] != "missing"
+
+
+def test_app_version_falls_back_to_vercel_commit_sha(monkeypatch) -> None:
+    monkeypatch.setenv("APP_VERSION", "dev")
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "vercel-sha-123")
+    assert Settings().app_version == "vercel-sha-123"
+
+    monkeypatch.setenv("APP_VERSION", "render-sha-456")
+    assert Settings().app_version == "render-sha-456"
