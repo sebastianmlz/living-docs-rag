@@ -1,5 +1,6 @@
 """El embedder de Gemini sin red: el cliente de Google es falso y el reloj del Pacer también."""
 
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import numpy as np
@@ -152,3 +153,11 @@ def test_pacer_counts_each_text_as_a_request() -> None:
 def test_token_estimate_is_conservative() -> None:
     # ~4 caracteres por token en inglés: estimar con 3 sobrestima y deja margen bajo el límite.
     assert estimate_tokens("a" * 300) > 300 / 4
+
+
+def test_pacer_is_thread_safe_under_concurrent_calls() -> None:
+    pacer = Pacer(tokens_per_minute=100_000, requests_per_minute=10_000)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda _: pacer.wait(10, requests=1), range(200)))
+
+    assert len(pacer._sent) == 200

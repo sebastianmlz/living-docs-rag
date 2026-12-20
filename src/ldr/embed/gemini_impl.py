@@ -18,6 +18,7 @@ FastAPI es pública, pero las preguntas de los usuarios también pasan por aquí
 """
 
 import logging
+import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterator
@@ -62,21 +63,23 @@ class Pacer:
         self._sleep = sleep
         # (momento, tokens, requests) de cada llamada
         self._sent: deque[tuple[float, int, int]] = deque()
+        self._lock = threading.Lock()
 
     def wait(self, tokens: int, requests: int = 1) -> None:
         while True:
-            now = self._clock()
-            while self._sent and now - self._sent[0][0] >= 60:
-                self._sent.popleft()
-            used_tokens = sum(t for _, t, _ in self._sent)
-            used_requests = sum(r for _, _, r in self._sent)
-            if not self._sent or (
-                used_tokens + tokens <= self.tokens_per_minute
-                and used_requests + requests <= self.requests_per_minute
-            ):
-                self._sent.append((now, tokens, requests))
-                return
-            pause = 60 - (now - self._sent[0][0]) + 0.1
+            with self._lock:
+                now = self._clock()
+                while self._sent and now - self._sent[0][0] >= 60:
+                    self._sent.popleft()
+                used_tokens = sum(t for _, t, _ in self._sent)
+                used_requests = sum(r for _, _, r in self._sent)
+                if not self._sent or (
+                    used_tokens + tokens <= self.tokens_per_minute
+                    and used_requests + requests <= self.requests_per_minute
+                ):
+                    self._sent.append((now, tokens, requests))
+                    return
+                pause = 60 - (now - self._sent[0][0]) + 0.1
             logger.info("embeddings: límite por minuto, espero %.0f s", pause)
             self._sleep(pause)
 
