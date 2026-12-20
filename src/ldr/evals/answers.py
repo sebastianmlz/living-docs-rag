@@ -294,7 +294,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    for noisy in ("httpx", "google_genai"):
+    for noisy in ("httpx2", "google_genai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
     settings = get_settings()

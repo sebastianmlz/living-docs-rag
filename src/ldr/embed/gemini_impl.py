@@ -26,7 +26,7 @@ import numpy as np
 from google import genai
 from google.genai import types
 
-from ldr.generate.gemini_client import with_retries
+from ldr.generate.gemini_client import GEMINI_API_VERSION, with_retries
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,9 @@ class GeminiEmbedder:
         # Lo que se guarda en chunk_embeddings.model: la dimensión cambia el espacio de los vectores,
         # así que 768 y 1536 del mismo modelo son modelos distintos para la base.
         self.model_name = f"{model}:{dim}"
-        self._client = genai.Client(api_key=api_key)
+        self._client = genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(api_version=GEMINI_API_VERSION)
+        )
         self._config = types.EmbedContentConfig(output_dimensionality=dim)
         self._max_texts = max_texts_per_request
         self._max_tokens = max_tokens_per_request
