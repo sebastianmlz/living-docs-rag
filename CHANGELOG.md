@@ -10,10 +10,17 @@ All notable changes to this project are documented here. The format follows
 
 - **Answers in the wrong language.** The system prompt is in Spanish and asked the model to answer in the question's language, but short or informal English questions still got Spanish answers (seen in production on 2026-12-16). The code now detects Spanish or English from the question, without new dependencies, and adds an explicit instruction next to it; the "not found" sentence stays untranslated so the frontend still recognizes it. Questions made only of code names get no instruction, as before.
 - **Long answers cut at 30 seconds.** The Gemini SDK sends its HTTP timeout as the server deadline too (`X-Server-Timeout`), so Gemini stopped any answer that took longer than 30 s with `504 DEADLINE_EXCEEDED`, even while text was still arriving. Seen in production on 2026-12-16. Gemini now gets 120 s for the whole answer, while each HTTP step still times out after 30 s.
+- **Blank questions consuming quota.** `AskRequest` now strips leading and trailing whitespace before validating `min_length=3`, so whitespace-only questions return `422` instead of consuming a visitor's daily limit.
+- **Database errors returning plain-text 500.** Postgres connections now set a 10 s `connect_timeout`, and `psycopg.OperationalError` is mapped to a structured `503 unavailable` JSON response with CORS headers.
+- **Unhandled Gemini transport errors.** `GeminiClient` and `with_retries` now catch `httpx2.TransportError` (not just `TimeoutException`), retrying transient network and protocol errors when opening a stream and emitting a clean `error` SSE event if a connection drops mid-stream.
+- **Embedding pacer thread safety.** `Pacer` in `GeminiEmbedder` now guards its sliding-window deque with a `threading.Lock` (released while sleeping) for concurrent `POST /ask` requests.
+- **Embedding HTTP timeout and online retries.** `GeminiEmbedder` now sets a 30 s HTTP timeout on its client, and the API lifespan configures shorter retry defaults (3 attempts, 1 s base delay) while keeping batch-oriented defaults for ingestion.
+- **Minor API and prompt hardening.** `<source` / `</source` escaping in prompts is now case-insensitive, `411` responses for missing `Content-Length` return `code: "length_required"`, and Gemini HTTP clients are closed cleanly on FastAPI lifespan shutdown.
 
 ### Changed
 
 - **CORS.** The blueprint now allows the deployed frontend (https://living-docs-rag-web.vercel.app) and its Vercel preview URLs, alongside `localhost:3000`.
+- **Google Gen AI SDK 3.** Upgraded `google-genai` to 3.x (using `httpx2` for timeouts), kept generation and embeddings pinned to `v1beta`, and added local HTTP server tests for retries and deadlines.
 
 ## [1.0.0] - 2026-11-30
 
