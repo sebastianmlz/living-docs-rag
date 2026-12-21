@@ -6,9 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
+Production stability polish, hardening, and migration from Render to Vercel Container Runtime.
+
 ### Added
 
-- **Vercel Container Runtime configuration.** Added `vercel.json` (`framework: "container"`, region `cle1` / AWS `us-east-2` alongside Neon) and `VERCEL_GIT_COMMIT_SHA` fallback for `APP_VERSION` so the existing `Dockerfile` can be evaluated on Vercel in parallel with Render.
+- **Vercel Container Runtime deployment.** Added `vercel.json` (`framework: "container"`, region `cle1` / AWS `us-east-2` alongside Neon) and `VERCEL_GIT_COMMIT_SHA` fallback for `APP_VERSION` so `/health` reports the deployed commit SHA on Vercel. Removed `render.yaml` and `.github/workflows/deploy.yml` after cutting over production to `https://living-docs-rag-api.vercel.app`.
 
 ### Fixed
 
@@ -40,5 +44,6 @@ First complete version of the backend, running in production.
 - **Abuse protection.** A daily per-visitor limit on `POST /ask`, counted in Postgres. Visitors are identified by a salted IP hash, read from a configurable header, never from `X-Forwarded-For`. Exhausted Gemini quota gets its own error code, request bodies over 16 KB are rejected, CORS supports Vercel preview URLs, and `/health` stays away from the database.
 - **Deployment.** A two-stage Docker image: non-root, without the local model, with Debian security updates applied. CI runs lint, tests, a dependency audit, an image smoke test and a Trivy scan, then publishes the image to GHCR. A deploy workflow ships it to Render by digest, waits for `/health` to report the new commit and checks the database. Rollback means redeploying an older SHA. Dependabot keeps actions, dependencies and base images current.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag-api/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/sebastianmlz/living-docs-rag-api/releases/tag/v1.0.0
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/sebastianmlz/living-docs-rag/releases/tag/v1.0.0

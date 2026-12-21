@@ -4,7 +4,7 @@ A retrieval-augmented question answering API over the [FastAPI documentation](ht
 
 Ask in Spanish or English and get a streamed answer that cites the exact documentation section it came from.
 
-> **Try it:** [living-docs-rag-web.vercel.app](https://living-docs-rag-web.vercel.app), the web app ([source](https://github.com/sebastianmlz/living-docs-rag-web)). The API itself is at [living-docs-rag-api.onrender.com/docs](https://living-docs-rag-api.onrender.com/docs). It runs on free tiers: the first request after a while idle takes about 50 seconds to wake the server, and each visitor gets 5 questions a day.
+> **Try it:** [living-docs-rag-web.vercel.app](https://living-docs-rag-web.vercel.app), the web app ([source](https://github.com/sebastianmlz/living-docs-rag-web)). The API itself is at [living-docs-rag-api.vercel.app/docs](https://living-docs-rag-api.vercel.app/docs). It runs on free tiers (Vercel Container Runtime + Neon) with scale-to-zero, and each visitor gets 5 questions a day.
 
 ![The web app answering a question about Depends, with numbered citations and the documentation sections they come from](https://raw.githubusercontent.com/sebastianmlz/living-docs-rag-web/main/docs/images/answer.png)
 
@@ -99,7 +99,7 @@ Answers and verdicts are cached in `.cache/evals/`, keyed by model and full prom
 
 ## Stack
 
-Python 3.12 · uv · FastAPI · PostgreSQL + pgvector · psycopg 3 · fastembed · Google Gen AI SDK · pytest · ruff · Docker · GitHub Actions · Render · Neon
+Python 3.12 · uv · FastAPI · PostgreSQL + pgvector · psycopg 3 · fastembed · Google Gen AI SDK · pytest · ruff · Docker · GitHub Actions · Vercel · Neon
 
 ## Running it locally
 
@@ -130,19 +130,12 @@ curl -N -X POST http://127.0.0.1:8000/ask \
 
 ## Deployment
 
-The API runs on Render's free plan from the [`Dockerfile`](Dockerfile), described in [`render.yaml`](render.yaml), with the database on Neon. Both are in the same region.
+The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "container"` in [`vercel.json`](vercel.json)) built from the [`Dockerfile`](Dockerfile), with the database on Neon. Both are in AWS `us-east-2` (`cle1` in Vercel, Ohio in Neon).
 
-- **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API uses about 75 MB of RAM. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
-- **Configuration** comes from environment variables. Secrets are set in Render and GitHub, never in the repo.
+- **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API stays small and boots fast. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
+- **Configuration** comes from environment variables (`CLIENT_IP_HEADER=x-vercel-forwarded-for`, `DATABASE_URL`, `GEMINI_API_KEY`, CORS origins). Secrets are set in Vercel, never in the repo. `/health` reports `VERCEL_GIT_COMMIT_SHA` automatically.
 
-**Pipeline.** The image is built once, and that same artifact is tested, scanned, published and deployed.
-
-| Workflow | When | What it does |
-|---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | Every PR and push, plus weekly | Lint, tests against an ephemeral Postgres, `pip-audit` on production dependencies, then the image: build with layer cache, smoke test, Trivy scan (fails on fixable high or critical CVEs). On `main` it publishes the image to GHCR, tagged with the commit SHA |
-| [`deploy.yml`](.github/workflows/deploy.yml) | After CI passes on `main`, or by hand | Deploys that image to Render by digest, waits until `/health` reports the new commit, then checks the database from production. Running it by hand with an older SHA rolls back to that image |
-
-Third-party actions are pinned to commit SHAs and kept current by Dependabot, along with Python dependencies and base images. The weekly run rebuilds and rescans the image, because new CVEs appear in packages that didn't change.
+**Pipeline.** Every PR, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml): lint, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel builds and deploys `main` automatically with instant rollback from the dashboard. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
 
 ## Tasks
 
@@ -189,6 +182,6 @@ tests/
 - [x] Streamed answers with citations
 - [x] Evaluation: golden question set, recall@k / MRR / nDCG, abstention, LLM-as-judge
 - [x] Next.js frontend: [living-docs-rag-web](https://github.com/sebastianmlz/living-docs-rag-web), live on Vercel
-- [x] Deployment: Docker image built once in CI, deployed to Render by digest and verified, Neon for Postgres
+- [x] Deployment: Docker image built and scanned in CI, deployed on Vercel Container Runtime with Neon for Postgres
 - [ ] Scheduled re-ingestion
 - [ ] Prompt-injection tests and evals in CI
