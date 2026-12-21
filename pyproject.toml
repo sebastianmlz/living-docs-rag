@@ -16,7 +16,7 @@ dependencies = [
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.6",
     "pydantic-settings>=2.16.4",
-    "sse-starlette>=3.8.0",
+    "sse-starlette>=4.0.1",
     "uvicorn[standard]>=0.55.0",
 ]
 
