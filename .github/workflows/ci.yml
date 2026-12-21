@@ -1,7 +1,7 @@
 name: ci
 
 # Integración continua: lint, tests, auditoría de dependencias y la imagen de producción. En main, si
-# todo pasa, publica la imagen en GitHub Container Registry y deploy.yml la despliega.
+# todo pasa, publica la imagen en GitHub Container Registry. Vercel construye y despliega main aparte.
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
   pull_request:
     paths-ignore: ["**.md", "evals/results/**"]
   # Cada lunes: reconstruye y escanea aunque no haya cambios, porque aparecen vulnerabilidades nuevas
-  # en lo que ya estaba instalado. No despliega: deploy.yml solo corre tras un push.
+  # en lo que ya estaba instalado.
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
@@ -35,8 +35,8 @@ concurrency:
 env:
   # La misma versión de uv que en local y en el Dockerfile.
   UV_VERSION: "0.13.6"
-  # Fijo, no `ghcr.io/${{ github.repository }}`: el repo se renombró a living-docs-rag, y Render corre
-  # este paquete (render.yaml). El deploy hook rechaza una imagen con otro nombre.
+  # Fijo, no `ghcr.io/${{ github.repository }}`: el repo se renombró a living-docs-rag, y el paquete
+  # publicado en GHCR conserva su nombre original.
   IMAGE: ghcr.io/sebastianmlz/living-docs-rag-api
 
 # Actions de terceros fijadas por SHA (el comentario dice la versión): un tag se puede mover, un SHA
