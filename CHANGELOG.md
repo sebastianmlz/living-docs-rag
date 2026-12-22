@@ -6,10 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
 ### Added
 
 - **`not_found` in the `done` event.** `true` when the docs did not have the answer, so clients no longer need to compare the "not found" sentence. The evals and `/ask` share the same rule.
 - **`/ask` fully described in OpenAPI.** `/docs` said it returned an empty JSON. It now documents each streamed event, with an example that a test compares with a real answer, and the 400, 411, 413, 429 and 503 errors with their codes.
+- **MIT license.**
+
+### Changed
+
+- **Types checked with mypy** in CI and in `poe check`.
+- **Dependencies updated,** including FastAPI 0.168, psycopg 3.3.10, sse-starlette 4 and google-genai 3.12. fastembed stays at 0.9.1 and is updated only by hand, because the published evals depend on its vectors.
 
 ### Fixed
 
@@ -57,6 +65,7 @@ First complete version of the backend, running in production.
 - **Abuse protection.** A daily per-visitor limit on `POST /ask`, counted in Postgres. Visitors are identified by a salted IP hash, read from a configurable header, never from `X-Forwarded-For`. Exhausted Gemini quota gets its own error code, request bodies over 16 KB are rejected, CORS supports Vercel preview URLs, and `/health` stays away from the database.
 - **Deployment.** A two-stage Docker image: non-root, without the local model, with Debian security updates applied. CI runs lint, tests, a dependency audit, an image smoke test and a Trivy scan, then publishes the image to GHCR. A deploy workflow ships it to Render by digest, waits for `/health` to report the new commit and checks the database. Rollback means redeploying an older SHA. Dependabot keeps actions, dependencies and base images current.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sebastianmlz/living-docs-rag/releases/tag/v1.0.0
