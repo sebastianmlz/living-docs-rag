@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import httpx2
 import pytest
-from google.genai import errors
+from google.genai import errors, types
 
 from ldr.generate.gemini_client import GeminiClient
 from ldr.generate.llm import LLMUnavailableError
@@ -28,8 +28,9 @@ def quota_error(quota_id: str, retry_delay: str) -> errors.APIError:
     )
 
 
-def chunk(text: str | None, usage=None) -> SimpleNamespace:
-    return SimpleNamespace(text=text, usage_metadata=usage)
+def chunk(text: str | None, usage=None, finish: str | None = None) -> SimpleNamespace:
+    candidates = [SimpleNamespace(finish_reason=types.FinishReason(finish))] if finish else None
+    return SimpleNamespace(text=text, usage_metadata=usage, candidates=candidates)
 
 
 class FakeModels:
@@ -138,6 +139,23 @@ def test_transport_error_after_first_chunk_is_not_retried() -> None:
     with pytest.raises(LLMUnavailableError, match="RemoteProtocolError"):
         next(stream)
     assert models.calls == 1
+
+
+@pytest.mark.parametrize("finish", ["MAX_TOKENS", "SAFETY", "RECITATION"])
+def test_an_answer_cut_by_gemini_says_why(finish: str) -> None:
+    client, _models = gemini_with([[chunk("Hola"), chunk(None, USAGE, finish)]])
+
+    last = list(client.stream("system", "user"))[-1]
+
+    assert last.cut_reason == finish
+    assert last.usage is not None
+
+
+@pytest.mark.parametrize("finish", ["STOP", None])
+def test_a_normal_end_has_no_cut_reason(finish: str | None) -> None:
+    client, _models = gemini_with([[chunk("Hola", USAGE, finish)]])
+
+    assert all(d.cut_reason is None for d in client.stream("system", "user"))
 
 
 def test_a_source_cannot_close_its_own_tag() -> None:

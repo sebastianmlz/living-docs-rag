@@ -291,3 +291,29 @@ def test_the_db_connection_is_released_before_the_answer_starts(client, conn, em
     http.post("/ask", json={"question": "query parameter optional"})
 
     assert order == ["db open", "db closed", "llm starts"]
+
+
+@pytest.mark.parametrize(
+    ("deltas", "expected"),
+    [
+        ([Delta(usage=Usage(200, 0))], ["sources", "error"]),  # terminó sin escribir nada
+        ([Delta(text="\n"), Delta(usage=Usage(200, 1))], ["sources", "delta", "error"]),
+        ([Delta(text="Usa"), Delta(cut_reason="MAX_TOKENS")], ["sources", "delta", "error"]),
+        ([Delta(text="Usa"), Delta(usage=Usage(200, 1))], ["sources", "delta", "done"]),
+    ],
+)
+def test_an_empty_or_cut_answer_is_an_error_not_done(
+    client, conn, embedder, caplog, deltas, expected
+) -> None:
+    http, llm = client
+    llm.stream = lambda system, user: iter(deltas)
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    events = parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text)
+
+    assert [name for name, _ in events] == expected
+    if expected[-1] == "error":
+        assert events[-1][1]["code"] == "unavailable"
+        # El motivo queda en el log para nosotros, no en la respuesta.
+        assert "incompleta" in caplog.text
+        assert "MAX_TOKENS" not in events[-1][1]["message"]

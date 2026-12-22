@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - **Database connection held during the whole answer.** FastAPI closes `yield` dependencies after the response is sent, so `/ask` kept its Postgres connection open while the model was writing. It is now released as soon as the search is done.
+- **Empty or cut answers reported as complete.** `/ask` ignored why Gemini stopped writing, so an answer that was empty, or cut by the token limit or a content filter, ended with a normal `done`. It now ends with an `unavailable` error and the reason goes to the log.
 
 ## [1.1.0] - 2026-12-20
 

@@ -15,6 +15,9 @@ class Delta:
 
     text: str = ""
     usage: Usage | None = None
+    # Por qué el proveedor cortó la respuesta antes de su final normal (límite de tokens, filtros...).
+    # None: terminó bien, o no dijo nada.
+    cut_reason: str | None = None
 
 
 class LLMUnavailableError(Exception):

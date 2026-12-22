@@ -20,6 +20,10 @@ GEMINI_API_VERSION = "v1beta"
 # arreglan reintentando.
 RETRYABLE = {429, 500, 503, 504}
 
+# Cómo termina una respuesta completa. Cualquier otro motivo (MAX_TOKENS, SAFETY, RECITATION...) significa
+# que Gemini la cortó. None: el stream terminó sin decir el motivo.
+NORMAL_FINISH = (None, types.FinishReason.STOP, types.FinishReason.FINISH_REASON_UNSPECIFIED)
+
 
 def _quota(exc: errors.APIError) -> tuple[str | None, str | None]:
     """(cuota violada, espera sugerida) que Gemini manda en el detalle de un 429.
@@ -117,18 +121,25 @@ class GeminiClient:
         config = self._config.model_copy(update={"system_instruction": system})
         chunks = self._open_stream(user, config)
         usage = None
+        finish = None
         try:
             for chunk in chunks:
                 if chunk.usage_metadata:
                     usage = chunk.usage_metadata
+                if chunk.candidates and chunk.candidates[0].finish_reason:
+                    finish = chunk.candidates[0].finish_reason
                 if chunk.text:
                     yield Delta(text=chunk.text)
         except (errors.APIError, httpx2.TransportError) as exc:
             # A mitad de la respuesta ya no se puede reintentar: el usuario ya vio una parte.
             raise _unavailable(f"Gemini cortó la respuesta: {_failure(exc)[1]}", exc) from exc
-        if usage:
+        cut_reason = None if finish in NORMAL_FINISH else finish.value
+        if usage or cut_reason:
             yield Delta(
                 usage=Usage(usage.prompt_token_count or 0, usage.candidates_token_count or 0)
+                if usage
+                else None,
+                cut_reason=cut_reason,
             )
 
     def generate_json[T: BaseModel](

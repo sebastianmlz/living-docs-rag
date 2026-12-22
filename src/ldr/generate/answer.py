@@ -48,14 +48,19 @@ def answer_events(
     start = time.perf_counter()
     first_token_ms = None
     usage = None
+    cut_reason = None
+    has_text = False
     try:
         for delta in llm.stream(SYSTEM_PROMPT, build_user_message(question, hits)):
             if delta.text:
                 if first_token_ms is None:
                     first_token_ms = (time.perf_counter() - start) * 1000
+                has_text = has_text or bool(delta.text.strip())
                 yield _event("delta", {"text": delta.text})
             if delta.usage:
                 usage = delta.usage
+            if delta.cut_reason:
+                cut_reason = delta.cut_reason
     except LLMUnavailableError as exc:
         logger.error("ask failed: %s", exc)
         yield _event(
@@ -72,6 +77,11 @@ def answer_events(
         "output_tokens": usage.output_tokens if usage else None,
         "llm_called": True,
     }
+    if cut_reason or not has_text:
+        # Sin esto, una respuesta vacía o a medias terminaba en `done`, como si estuviera completa.
+        logger.error("ask incompleta (%s) %s", cut_reason or "sin texto", json.dumps(metrics))
+        yield _event("error", UNAVAILABLE)
+        return
     # Una línea por pregunta con latencia y tokens: lo mínimo para saber cuánto cuesta y dónde se va el tiempo.
     logger.info("ask %s", json.dumps(metrics))
     yield _event("done", metrics)
