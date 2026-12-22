@@ -138,9 +138,9 @@ def db_unavailable(_request: Request, exc: psycopg.OperationalError) -> JSONResp
 def health(settings: Annotated[Settings, Depends(get_settings)]) -> dict[str, str]:
     """Solo comprueba que la API responde. NO toca la base, a propósito.
 
-    Render la llama cada pocos segundos (health check) y el frontend la usa para despertar el servidor.
-    Si consultara la base, Neon nunca podría suspenderse y gastaría las horas de cómputo del plan
-    gratis. Para revisar la base está /health/db. `version` es el commit desplegado.
+    El frontend la usa para despertar el servidor, y un monitor podría llamarla cada pocos segundos. Si
+    consultara la base, Neon nunca podría suspenderse y gastaría las horas de cómputo del plan gratis.
+    Para revisar la base está /health/db. `version` es el commit desplegado.
     """
     return {"status": "ok", "version": settings.app_version}
 

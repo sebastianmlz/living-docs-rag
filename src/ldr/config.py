@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     # Segundos desde que llega la pregunta hasta el primer texto de la respuesta, contando la búsqueda y
     # los reintentos. Sin esto, con Gemini caído el usuario esperaba más de 80 s para ver un error.
     ask_first_text_timeout_s: float = 45.0
-    # Header con la IP real del visitante cuando hay un proxy delante. En Render: CF-Connecting-IP (lo
-    # pone Cloudflare). Vacío: la IP de la conexión (desarrollo local). Nunca X-Forwarded-For: el
+    # Header con la IP real del visitante cuando hay un proxy delante. En Vercel:
+    # x-vercel-forwarded-for. Vacío: la IP de la conexión (desarrollo local). Nunca X-Forwarded-For: el
     # cliente lo puede falsificar.
     client_ip_header: str | None = None
     # Sal del hash de las IPs en la tabla ask_usage. En producción, un valor largo y aleatorio.
@@ -44,7 +44,7 @@ class Settings(BaseSettings):
 
     corpus_dir: Path = Path("data/fastapi")
     # Local (fastembed) o por API: "gemini-embedding-2:768" (modelo:dimensión). En producción va el de
-    # API: el local ocupa ~590 MB de RAM, más que el plan gratuito de Render (ver ldr.embed.factory).
+    # API: el local ocupa ~590 MB de RAM y no viene en la imagen (ver ldr.embed.factory).
     embedding_model: str = "google/embeddinggemma-300m"
     # Por defecto fastembed usa %TEMP%, que Windows puede limpiar solo (y habría que bajar 1.2 GB otra vez).
     models_dir: Path = Path(".cache/models")
@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # quedara habilitado, un request con rerank=true podría tumbar el servidor.
     rerank_enabled: bool = True
     warmup_models: bool = True
-    # Commit desplegado (lo pone el Dockerfile en Render, o VERCEL_GIT_COMMIT_SHA en Vercel).
+    # Commit desplegado (VERCEL_GIT_COMMIT_SHA en Vercel, o APP_VERSION si se define).
     # /health lo devuelve: así el deploy puede comprobar que producción ya corre la versión nueva.
     app_version: str = "dev"
 

@@ -5,7 +5,7 @@ from ldr.config import Settings
 
 
 def test_health_does_not_touch_the_database() -> None:
-    # Render la llama cada pocos segundos: si abriera una conexión, Neon nunca se suspendería.
+    # Un monitor puede llamarla cada pocos segundos: si abriera una conexión, Neon nunca se suspendería.
     def no_db():
         raise AssertionError("/health no debe abrir una conexión a la base")
 
@@ -38,5 +38,5 @@ def test_app_version_falls_back_to_vercel_commit_sha(monkeypatch) -> None:
     monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "vercel-sha-123")
     assert Settings().app_version == "vercel-sha-123"
 
-    monkeypatch.setenv("APP_VERSION", "render-sha-456")
-    assert Settings().app_version == "render-sha-456"
+    monkeypatch.setenv("APP_VERSION", "manual-sha-456")
+    assert Settings().app_version == "manual-sha-456"
