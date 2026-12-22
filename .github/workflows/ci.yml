@@ -4,12 +4,14 @@ name: ci
 # todo pasa, publica la imagen en GitHub Container Registry. Vercel construye y despliega main aparte.
 
 on:
+  # Si TODOS los archivos cambiados son documentación o resultados de evals, el CI no corre. Las dos
+  # listas tienen que ser iguales. Vercel no usa este filtro: despliega cada push a main.
   push:
     branches: [main]
-    # Cambios que no tocan la app no gastan minutos de CI ni generan un deploy.
-    paths-ignore: ["**.md", "evals/results/**"]
+    paths-ignore: ["**.md", "docs/**", "evals/results/**"]
   pull_request:
-    paths-ignore: ["**.md", "evals/results/**"]
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "evals/results/**"]
   # Cada lunes: reconstruye y escanea aunque no haya cambios, porque aparecen vulnerabilidades nuevas
   # en lo que ya estaba instalado.
   schedule:
