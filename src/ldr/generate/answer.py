@@ -3,7 +3,7 @@
 import json
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from ldr.generate.llm import LLMClient, LLMUnavailableError, QuotaExhaustedError
 from ldr.generate.prompts import NO_ANSWER, SYSTEM_PROMPT, build_user_message
@@ -35,7 +35,12 @@ def answer_events(
     retrieval_ms: float,
     *,
     deadline: float | None = None,
+    on_no_answer: Callable[[], None] = lambda: None,
 ) -> Iterator[dict[str, str]]:
+    """`on_no_answer`: se llama si el LLM falla sin que el usuario haya recibido nada de texto.
+
+    Va ANTES del evento `error`: al recibirlo, el cliente puede cerrar y este generador no seguiría.
+    """
     yield _event(
         "sources",
         [
@@ -70,6 +75,8 @@ def answer_events(
                 cut_reason = delta.cut_reason
     except LLMUnavailableError as exc:
         logger.error("ask failed: %s", exc)
+        if not has_text:
+            on_no_answer()
         yield _event(
             "error", QUOTA_EXHAUSTED if isinstance(exc, QuotaExhaustedError) else UNAVAILABLE
         )
@@ -87,6 +94,8 @@ def answer_events(
     if cut_reason or not has_text:
         # Sin esto, una respuesta vacía o a medias terminaba en `done`, como si estuviera completa.
         logger.error("ask incompleta (%s) %s", cut_reason or "sin texto", json.dumps(metrics))
+        if not has_text:
+            on_no_answer()
         yield _event("error", UNAVAILABLE)
         return
     # Una línea por pregunta con latencia y tokens: lo mínimo para saber cuánto cuesta y dónde se va el tiempo.

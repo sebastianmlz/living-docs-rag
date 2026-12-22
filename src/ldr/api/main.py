@@ -1,7 +1,7 @@
 import logging
 import time
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractContextManager, asynccontextmanager
 from dataclasses import dataclass
 from importlib.metadata import version
 from typing import Annotated
@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sse_starlette import EventSourceResponse
 
-from ldr.api.limits import BodySizeLimit, client_ip, client_key, record_ask
+from ldr.api.limits import BodySizeLimit, client_ip, client_key, record_ask, refund_ask
 from ldr.config import Settings, get_settings
 from ldr.db import connect
 from ldr.embed.base import Embedder
@@ -25,6 +25,9 @@ from ldr.retrieve.rerank import FastembedReranker, Reranker
 from ldr.retrieve.retriever import Mode, Retriever
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+logger = logging.getLogger(__name__)
+
+DbOpener = Callable[[], AbstractContextManager[psycopg.Connection]]
 
 
 @dataclass
@@ -89,6 +92,11 @@ def get_db() -> Iterator[psycopg.Connection]:
         yield conn
 
 
+def get_db_opener() -> DbOpener:
+    """Para abrir una conexión corta durante el stream, cuando la de `get_db` ya se cerró."""
+    return lambda: connect(vector=False, autocommit=True)
+
+
 def get_services(request: Request) -> Services:
     return request.app.state.services
 
@@ -118,7 +126,7 @@ def error(code: str, message: str) -> dict[str, str]:
 
 @app.exception_handler(psycopg.OperationalError)
 def db_unavailable(_request: Request, exc: psycopg.OperationalError) -> JSONResponse:
-    logging.getLogger(__name__).error("base de datos no disponible: %s", exc)
+    logger.error("base de datos no disponible: %s", exc)
     detail = error(
         "unavailable", "La base de datos no está disponible ahora. Intenta en un momento."
     )
@@ -148,6 +156,7 @@ def ask(
     body: AskRequest,
     request: Request,
     conn: Db,
+    open_db: Annotated[DbOpener, Depends(get_db_opener)],
     services: Annotated[Services, Depends(get_services)],
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> EventSourceResponse:
@@ -155,6 +164,8 @@ def ask(
 
     La búsqueda se hace ANTES de empezar a transmitir: así la conexión a la BD se libera al terminar esta
     función (ver `Db`), y el stream solo depende del LLM.
+
+    Si fallamos sin haber escrito nada, la pregunta no le cuenta al visitante en su límite diario.
 
     Errores antes del stream: 429 `rate_limited` (con Retry-After), 503 `quota_exhausted` o
     `unavailable`, 400 `rerank_disabled`, 503 `not_configured` y 422 si la pregunta no es válida.
@@ -168,9 +179,11 @@ def ask(
         raise HTTPException(
             400, error("rerank_disabled", "El reranker no está habilitado en este servidor.")
         )
+    client = usage = None
     if settings.ask_daily_limit > 0:
         ip = client_ip(request, settings.client_ip_header)
-        usage = record_ask(conn, client_key(ip, settings.client_hash_salt.get_secret_value()))
+        client = client_key(ip, settings.client_hash_salt.get_secret_value())
+        usage = record_ask(conn, client)
         if usage.count > settings.ask_daily_limit:
             raise HTTPException(
                 429,
@@ -191,7 +204,9 @@ def ask(
         hits = retriever.search(conn, body.question, mode=body.mode, k=body.k, deadline=deadline)
     except LLMUnavailableError as exc:
         # Con embeddings por API, buscar también depende de Gemini (cuota, caídas).
-        logging.getLogger(__name__).error("búsqueda falló: %s", exc)
+        logger.error("búsqueda falló: %s", exc)
+        if usage:
+            refund_ask(conn, client, usage.day)
         detail = (
             QUOTA_EXHAUSTED
             if isinstance(exc, QuotaExhaustedError)
@@ -201,6 +216,24 @@ def ask(
         )
         raise HTTPException(503, detail) from exc
     retrieval_ms = (time.perf_counter() - start) * 1000
+
+    def refund() -> None:
+        if not usage:
+            return
+        try:
+            with open_db() as short_conn:
+                refund_ask(short_conn, client, usage.day)
+        except psycopg.Error as exc:
+            # El usuario tiene que recibir igual su evento `error`.
+            logger.error("no se pudo devolver la pregunta: %s", exc)
+
     return EventSourceResponse(
-        answer_events(services.llm, body.question, hits, retrieval_ms, deadline=deadline)
+        answer_events(
+            services.llm,
+            body.question,
+            hits,
+            retrieval_ms,
+            deadline=deadline,
+            on_no_answer=refund,
+        )
     )

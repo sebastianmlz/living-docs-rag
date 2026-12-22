@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - **Database connection held during the whole answer.** FastAPI closes `yield` dependencies after the response is sent, so `/ask` kept its Postgres connection open while the model was writing. It is now released as soon as the search is done.
 - **Empty or cut answers reported as complete.** `/ask` ignored why Gemini stopped writing, so an answer that was empty, or cut by the token limit or a content filter, ended with a normal `done`. It now ends with an `unavailable` error and the reason goes to the log.
 - **Long waits when Gemini does not respond.** Each attempt had its own 30 s limit, but nothing limited the total, and an error took over 80 s to appear in production on 2026-12-22. `/ask` now waits at most 45 s (`ASK_FIRST_TEXT_TIMEOUT_S`) for the first text, search and retries included. An answer that has already started is not cut, and ingestion and evals keep their own limits.
+- **Failed questions counted against the visitor.** A question is counted before searching, so failures on our side used up the daily limit. It is now given back when the search fails or the model writes nothing. A partial answer still counts.
 
 ## [1.1.0] - 2026-12-20
 
