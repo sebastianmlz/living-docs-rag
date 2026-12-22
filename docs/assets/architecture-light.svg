@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 624" role="img" aria-labelledby="t d">
+  <title id="t">How living-docs-rag works</title>
+  <desc id="d">Ingestion hashes each FastAPI docs page, skips the unchanged ones, splits the rest by headings and embeds the new chunks with Gemini into Postgres. A question passes the daily limit, is embedded with Gemini, finds the 5 closest chunks in the same Postgres, and Gemini writes a cited answer that is streamed back.</desc>
+  <!-- The light and dark files differ only in the variables below. Colors come from DESIGN.md in living-docs-rag-web; the yellow marker is only for citations. -->
+  <style>
+    svg { --ink: #13201e; --soft: #566663; --paper: #ffffff; --surface: #eaf1ef; --rule: #b9c8c4; --line: #566663; --teal: #00796b; --onTeal: #ffffff; --onTealSoft: #d5efea; --accent: #00796b; --marker: #f3d27a; }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; font-size: 14.5px; fill: var(--soft); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace; font-size: 14px; }
+    .lane { font-size: 19px; font-weight: 700; fill: var(--ink); }
+    .head { font-size: 16.5px; font-weight: 600; fill: var(--ink); }
+    .ink { fill: var(--ink); }
+    .on { fill: var(--onTeal); }
+    .onSoft { fill: var(--onTealSoft); }
+    .tag { font-size: 13px; font-weight: 600; }
+    .paper { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+    .surface { fill: var(--surface); stroke: var(--rule); stroke-width: 1.5; }
+    .gemini { fill: var(--teal); }
+    .edge { fill: none; stroke: var(--line); stroke-width: 2; }
+    .stop { stroke-dasharray: 5 4; }
+    .page { fill: var(--paper); stroke: var(--rule); stroke-width: 1.5; }
+    .lines { fill: none; stroke: var(--rule); stroke-width: 2; }
+    .changed { stroke: var(--accent); }
+    .marker { fill: var(--marker); }
+    .cite { font-size: 12px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--line)"/></marker>
+    <g id="p"><rect class="page" width="34" height="44" rx="3"/><path class="lines" d="M7 12H27M7 20H27M7 28H27M7 36H19"/></g>
+  </defs>
+
+  <!-- Ingestion -->
+  <text class="lane" x="10" y="24">Ingestion</text>
+  <text x="104" y="24">run by hand when the docs change</text>
+
+  <rect class="paper" x="10" y="42" width="374" height="120" rx="6"/>
+  <text class="head" x="24" y="70">FastAPI docs</text>
+  <text x="24" y="96">Markdown pages,</text>
+  <text x="24" y="116">with their code</text>
+  <text x="24" y="136">examples inlined</text>
+  <use href="#p" x="166" y="68"/>
+  <use href="#p" x="208" y="68"/>
+  <g transform="translate(250 68)"><rect class="page changed" width="34" height="44" rx="3"/><path class="lines changed" d="M7 12H27M7 20H27M7 28H27M7 36H19"/></g>
+  <use href="#p" x="292" y="68"/>
+  <use href="#p" x="334" y="68"/>
+  <text class="tag" x="267" y="136" text-anchor="middle" style="fill:var(--accent)">changed</text>
+
+  <rect class="surface" x="414" y="42" width="172" height="120" rx="6"/>
+  <text class="head" x="428" y="70">Compare hashes</text>
+  <text x="428" y="96">Same as last time?</text>
+  <text x="428" y="116">The page is skipped</text>
+
+  <rect class="surface" x="616" y="42" width="172" height="120" rx="6"/>
+  <text class="head" x="630" y="70">Split into chunks</text>
+  <text x="630" y="96">Cuts on headings,</text>
+  <text x="630" y="116">never inside a</text>
+  <text x="630" y="136">code block</text>
+
+  <rect class="gemini" x="818" y="42" width="172" height="120" rx="6"/>
+  <text class="head on" x="832" y="70">Embed chunks</text>
+  <text class="onSoft" x="832" y="96">Only the ones whose</text>
+  <text class="onSoft" x="832" y="116">text changed</text>
+  <text class="tag on" x="832" y="146">Gemini</text>
+
+  <path class="edge" d="M384 102H412" marker-end="url(#a)"/>
+  <path class="edge" d="M586 102H614" marker-end="url(#a)"/>
+  <path class="edge" d="M788 102H816" marker-end="url(#a)"/>
+
+  <!-- Postgres, shared by both flows -->
+  <rect class="surface" x="10" y="220" width="980" height="86" rx="6"/>
+  <text class="head" x="24" y="258">Postgres</text>
+  <text x="24" y="280">with pgvector</text>
+  <rect class="paper" x="212" y="232" width="172" height="62" rx="4"/>
+  <text class="mono ink" x="226" y="258">ask_usage</text>
+  <text x="226" y="280">questions per visitor</text>
+  <rect class="paper" x="414" y="232" width="172" height="62" rx="4"/>
+  <text class="mono ink" x="428" y="258">documents</text>
+  <text x="428" y="280">one hash per page</text>
+  <rect class="paper" x="616" y="232" width="362" height="62" rx="4"/>
+  <text class="mono ink" x="630" y="258">chunks, chunk_embeddings</text>
+  <text x="630" y="280">text, link to its section, vector</text>
+
+  <path class="edge" d="M500 165V229" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="edge" d="M904 162V229" marker-end="url(#a)"/>
+  <text x="894" y="196" text-anchor="end">writes</text>
+  <path class="edge" d="M298 297V369" marker-start="url(#a)" marker-end="url(#a)"/>
+  <path class="edge" d="M702 294V369" marker-end="url(#a)"/>
+  <text x="712" y="344">5 closest chunks</text>
+
+  <!-- Question -->
+  <text class="lane" x="10" y="354">Question</text>
+
+  <rect class="paper" x="10" y="372" width="172" height="120" rx="6"/>
+  <text class="mono ink" x="24" y="400" font-weight="700">POST /ask</text>
+  <text x="24" y="426">In Spanish</text>
+  <text x="24" y="446">or English</text>
+
+  <rect class="surface" x="212" y="372" width="172" height="120" rx="6"/>
+  <text class="head" x="226" y="400">Daily limit</text>
+  <text x="226" y="426">5 per visitor, counted</text>
+  <text x="226" y="446">before any Gemini call</text>
+
+  <rect class="gemini" x="414" y="372" width="172" height="120" rx="6"/>
+  <text class="head on" x="428" y="400">Embed question</text>
+  <text class="onSoft" x="428" y="426">Same model as</text>
+  <text class="onSoft" x="428" y="446">the chunks</text>
+  <text class="tag on" x="428" y="476">Gemini, call 1</text>
+
+  <rect class="surface" x="616" y="372" width="172" height="120" rx="6"/>
+  <text class="head" x="630" y="400">Vector search</text>
+  <text x="630" y="426">Cosine distance on</text>
+  <text x="630" y="446">an HNSW index</text>
+
+  <rect class="gemini" x="818" y="372" width="172" height="120" rx="6"/>
+  <text class="head on" x="832" y="400">Write the answer</text>
+  <text class="onSoft" x="832" y="426">Only from those 5,</text>
+  <text class="onSoft" x="832" y="446">or says "not found"</text>
+  <text class="tag on" x="832" y="476">Gemini, call 2</text>
+
+  <path class="edge" d="M182 432H210" marker-end="url(#a)"/>
+  <path class="edge" d="M384 432H412" marker-end="url(#a)"/>
+  <path class="edge" d="M586 432H614" marker-end="url(#a)"/>
+  <path class="edge" d="M788 432H816" marker-end="url(#a)"/>
+
+  <!-- What comes back -->
+  <path class="edge stop" d="M298 492V545" marker-end="url(#a)"/>
+  <text x="308" y="524">limit reached</text>
+  <rect class="paper" x="212" y="548" width="172" height="66" rx="6"/>
+  <text class="head" x="226" y="576">429</text>
+  <text x="226" y="598">come back tomorrow</text>
+
+  <path class="edge" d="M702 492V545" marker-end="url(#a)"/>
+  <text x="712" y="524">first</text>
+  <path class="edge" d="M904 492V545" marker-end="url(#a)"/>
+  <text x="914" y="524">as it writes</text>
+  <rect class="paper" x="414" y="548" width="576" height="66" rx="6"/>
+  <text class="head" x="428" y="576">Streamed answer</text>
+  <text x="428" y="598">server-sent events</text>
+  <text class="mono ink" x="630" y="576">sources</text>
+  <g transform="translate(630 584)">
+    <rect class="marker" width="18" height="18" rx="4"/><text class="cite" x="9" y="13.5">1</text>
+    <rect class="marker" x="23" width="18" height="18" rx="4"/><text class="cite" x="32" y="13.5">2</text>
+    <rect class="marker" x="46" width="18" height="18" rx="4"/><text class="cite" x="55" y="13.5">3</text>
+    <rect class="marker" x="69" width="18" height="18" rx="4"/><text class="cite" x="78" y="13.5">4</text>
+    <rect class="marker" x="92" width="18" height="18" rx="4"/><text class="cite" x="101" y="13.5">5</text>
+  </g>
+  <text class="mono ink" x="832" y="576">delta… done</text>
+  <text x="832" y="598">use Depends</text>
+  <g transform="translate(920 584)"><rect class="marker" width="18" height="18" rx="4"/><text class="cite" x="9" y="13.5">1</text></g>
+</svg>

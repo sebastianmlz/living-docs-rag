@@ -10,11 +10,12 @@ Ask in Spanish or English and get a streamed answer that cites the exact documen
 
 ## How it works
 
-```
-offline   docs (.md + code examples) → loader → chunkers → embeddings → Postgres + pgvector
-online    question → vector search (hybrid and rerank optional) → prompt → Gemini → SSE stream
-evals     golden set → retrieval metrics → answers → abstention, LLM judge
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg">
+  <img src="docs/assets/architecture-light.svg" width="100%" alt="Two flows that share one Postgres database. Ingestion: each FastAPI docs page is hashed and skipped if it did not change; the rest are split into chunks by headings, and Gemini embeds only the chunks whose text changed. Question: POST /ask checks the visitor's daily limit and returns 429 if it was reached; otherwise Gemini embeds the question, vector search finds the 5 closest chunks, and Gemini writes an answer from them. The response streams the sources first, then the text with its citations.">
+</picture>
+
+The diagram shows the default path in production. Locally, embeddings can run on the CPU without calling Gemini, and hybrid search and reranking are optional.
 
 - **Incremental ingestion.** Each page is hashed after its code examples are inlined. Unchanged pages are skipped, chunks whose text did not change keep their vectors, and pages removed upstream are tombstoned instead of deleted.
 - **Two chunking strategies side by side.** A recursive splitter (baseline) and a markdown-aware one that cuts on headings, never splits code blocks and keeps the section anchor for citations. Both are stored so they can be compared.
