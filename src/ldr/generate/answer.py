@@ -5,6 +5,7 @@ import logging
 import time
 from collections.abc import Callable, Iterator
 
+from ldr.generate.abstention import classify
 from ldr.generate.llm import LLMClient, LLMUnavailableError, QuotaExhaustedError
 from ldr.generate.prompts import NO_ANSWER, SYSTEM_PROMPT, build_user_message
 from ldr.retrieve.hit import Hit
@@ -52,14 +53,16 @@ def answer_events(
     if not hits:
         # Sin contexto no se llama al LLM: no gasta cuota y no le da la oportunidad de inventar.
         yield _event("delta", {"text": NO_ANSWER})
-        yield _event("done", {"retrieval_ms": round(retrieval_ms), "llm_called": False})
+        yield _event(
+            "done", {"retrieval_ms": round(retrieval_ms), "llm_called": False, "not_found": True}
+        )
         return
 
     start = time.perf_counter()
     first_token_ms = None
     usage = None
     cut_reason = None
-    has_text = False
+    parts: list[str] = []
     try:
         for delta in llm.stream(
             SYSTEM_PROMPT, build_user_message(question, hits), deadline=deadline
@@ -67,7 +70,7 @@ def answer_events(
             if delta.text:
                 if first_token_ms is None:
                     first_token_ms = (time.perf_counter() - start) * 1000
-                has_text = has_text or bool(delta.text.strip())
+                parts.append(delta.text)
                 yield _event("delta", {"text": delta.text})
             if delta.usage:
                 usage = delta.usage
@@ -75,13 +78,14 @@ def answer_events(
                 cut_reason = delta.cut_reason
     except LLMUnavailableError as exc:
         logger.error("ask failed: %s", exc)
-        if not has_text:
+        if not "".join(parts).strip():
             on_no_answer()
         yield _event(
             "error", QUOTA_EXHAUSTED if isinstance(exc, QuotaExhaustedError) else UNAVAILABLE
         )
         return
 
+    answer = "".join(parts).strip()
     metrics = {
         "model": llm.model,
         "retrieval_ms": round(retrieval_ms),
@@ -90,11 +94,13 @@ def answer_events(
         "input_tokens": usage.input_tokens if usage else None,
         "output_tokens": usage.output_tokens if usage else None,
         "llm_called": True,
+        # La respuesta es SOLO la frase de "no encontrado". Así el cliente no tiene que compararla.
+        "not_found": classify(answer) == "abstained",
     }
-    if cut_reason or not has_text:
+    if cut_reason or not answer:
         # Sin esto, una respuesta vacía o a medias terminaba en `done`, como si estuviera completa.
         logger.error("ask incompleta (%s) %s", cut_reason or "sin texto", json.dumps(metrics))
-        if not has_text:
+        if not answer:
             on_no_answer()
         yield _event("error", UNAVAILABLE)
         return

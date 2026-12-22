@@ -402,3 +402,35 @@ def test_a_refund_never_goes_below_zero_nor_touches_other_visitors(conn) -> None
     refund_ask(conn, usage)
 
     assert dict(conn.execute("SELECT client, count FROM ask_usage")) == {"a": 0, "b": 1}
+
+
+@pytest.mark.parametrize(
+    ("answer", "not_found"),
+    [
+        ("Usa `None` [1].", False),
+        (NO_ANSWER, True),
+        (f"**{NO_ANSWER}**", True),  # el modelo a veces la resalta
+        (f"Usa `None` [1]. {NO_ANSWER}", False),  # respondió una parte: hay algo que leer
+    ],
+)
+def test_done_says_if_the_docs_did_not_have_the_answer(
+    client, conn, embedder, answer, not_found
+) -> None:
+    http, llm = client
+    # La frase llega en pedazos: la decisión es sobre el texto completo.
+    llm.stream = lambda system, user, *, deadline=None: iter(
+        [Delta(text=answer[:20]), Delta(text=answer[20:])]
+    )
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    events = parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text)
+
+    assert events[-1][0] == "done"
+    assert events[-1][1]["not_found"] is not_found
+
+
+def test_done_says_not_found_when_nothing_was_retrieved(client) -> None:
+    http, _llm = client  # base vacía
+    events = parse_sse(http.post("/ask", json={"question": "anything at all?"}).text)
+
+    assert events[-1][1]["not_found"] is True
