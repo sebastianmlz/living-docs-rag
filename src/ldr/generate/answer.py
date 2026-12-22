@@ -29,7 +29,12 @@ def _event(name: str, data: object) -> dict[str, str]:
 
 
 def answer_events(
-    llm: LLMClient, question: str, hits: list[Hit], retrieval_ms: float
+    llm: LLMClient,
+    question: str,
+    hits: list[Hit],
+    retrieval_ms: float,
+    *,
+    deadline: float | None = None,
 ) -> Iterator[dict[str, str]]:
     yield _event(
         "sources",
@@ -51,7 +56,9 @@ def answer_events(
     cut_reason = None
     has_text = False
     try:
-        for delta in llm.stream(SYSTEM_PROMPT, build_user_message(question, hits)):
+        for delta in llm.stream(
+            SYSTEM_PROMPT, build_user_message(question, hits), deadline=deadline
+        ):
             if delta.text:
                 if first_token_ms is None:
                     first_token_ms = (time.perf_counter() - start) * 1000

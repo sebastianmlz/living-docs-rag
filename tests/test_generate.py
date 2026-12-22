@@ -1,9 +1,11 @@
+import time
 from types import SimpleNamespace
 
 import httpx2
 import pytest
 from google.genai import errors, types
 
+from ldr.generate import gemini_client
 from ldr.generate.gemini_client import GeminiClient
 from ldr.generate.llm import LLMUnavailableError
 from ldr.generate.prompts import build_user_message
@@ -39,10 +41,12 @@ class FakeModels:
     def __init__(self, scripts: list) -> None:
         self.scripts = scripts
         self.calls = 0
+        self.before = lambda: None
 
     def generate_content_stream(self, **_kwargs):
         script = self.scripts[self.calls]
         self.calls += 1
+        self.before()
         for item in script:
             if isinstance(item, Exception):
                 raise item
@@ -139,6 +143,46 @@ def test_transport_error_after_first_chunk_is_not_retried() -> None:
     with pytest.raises(LLMUnavailableError, match="RemoteProtocolError"):
         next(stream)
     assert models.calls == 1
+
+
+def test_no_retry_when_there_is_no_time_left_for_another_attempt() -> None:
+    client, models = gemini_with([[api_error(503)], [chunk("nunca")]])
+    # Alcanza para el primer intento; cuando falla, ya queda menos de MIN_ATTEMPT_S.
+    deadline = time.monotonic() + gemini_client.MIN_ATTEMPT_S + 0.05
+    models.before = lambda: time.sleep(0.1)
+
+    with pytest.raises(LLMUnavailableError, match="503"):
+        list(client.stream("system", "user", deadline=deadline))
+    assert models.calls == 1
+
+
+def test_no_attempt_at_all_when_the_search_used_up_the_time() -> None:
+    client, models = gemini_with([[chunk("nunca")]])
+
+    with pytest.raises(LLMUnavailableError, match="tiempo"):
+        list(client.stream("system", "user", deadline=time.monotonic() + 1))
+    assert models.calls == 0
+
+
+def test_the_deadline_does_not_cut_an_answer_already_being_written(monkeypatch) -> None:
+    monkeypatch.setattr(gemini_client, "MIN_ATTEMPT_S", 0)
+    client, _models = gemini_with([[chunk("Hola "), chunk("mundo", USAGE)]])
+    stream = client.stream("system", "user", deadline=time.monotonic() + 0.1)
+
+    assert next(stream).text == "Hola "
+    time.sleep(0.15)
+    assert next(stream).text == "mundo"
+
+
+def test_chunks_without_text_do_not_extend_the_deadline(monkeypatch) -> None:
+    # Mientras "piensa", Gemini puede mandar pedazos sin texto: el usuario sigue sin ver nada.
+    monkeypatch.setattr(gemini_client, "MIN_ATTEMPT_S", 0)
+    client, models = gemini_with([[chunk(None), chunk(None), chunk("tarde")]])
+    models.before = lambda: time.sleep(0.1)
+    stream = client.stream("system", "user", deadline=time.monotonic() + 0.05)
+
+    with pytest.raises(LLMUnavailableError, match="tiempo"):
+        list(stream)
 
 
 @pytest.mark.parametrize("finish", ["MAX_TOKENS", "SAFETY", "RECITATION"])

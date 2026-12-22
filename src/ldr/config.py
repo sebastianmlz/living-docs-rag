@@ -32,6 +32,9 @@ class Settings(BaseSettings):
 
     # Límite de POST /ask por visitante y por día (el de Gemini: medianoche del Pacífico). 0 = sin límite.
     ask_daily_limit: int = 5
+    # Segundos desde que llega la pregunta hasta el primer texto de la respuesta, contando la búsqueda y
+    # los reintentos. Sin esto, con Gemini caído el usuario esperaba más de 80 s para ver un error.
+    ask_first_text_timeout_s: float = 45.0
     # Header con la IP real del visitante cuando hay un proxy delante. En Render: CF-Connecting-IP (lo
     # pone Cloudflare). Vacío: la IP de la conexión (desarrollo local). Nunca X-Forwarded-For: el
     # cliente lo puede falsificar.

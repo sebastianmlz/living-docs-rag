@@ -32,8 +32,14 @@ class QuotaExhaustedError(LLMUnavailableError):
 
 
 class LLMClient(Protocol):
-    """Lo que la app necesita de un LLM. Gemini hoy; cambiar de proveedor es otra clase con este método."""
+    """Lo que la app necesita de un LLM. Gemini hoy; cambiar de proveedor es otra clase con este método.
+
+    `deadline` (de `time.monotonic()`): hasta cuándo esperar el PRIMER texto, contando los reintentos.
+    Una respuesta que ya empezó no se corta. None: solo los límites de cada intento.
+    """
 
     model: str
 
-    def stream(self, system: str, user: str) -> Iterator[Delta]: ...
+    def stream(
+        self, system: str, user: str, *, deadline: float | None = None
+    ) -> Iterator[Delta]: ...

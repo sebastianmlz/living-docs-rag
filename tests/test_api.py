@@ -1,4 +1,5 @@
 import json
+import time
 
 import psycopg
 import pytest
@@ -21,9 +22,11 @@ class FakeLLM:
         self.fail = fail
         self.error: type[LLMUnavailableError] = LLMUnavailableError
         self.calls = 0
+        self.deadline: float | None = None
 
-    def stream(self, system: str, user: str):
+    def stream(self, system: str, user: str, *, deadline: float | None = None):
         self.calls += 1
+        self.deadline = deadline
         if self.fail:
             raise self.error("down")
         yield Delta(text="Usa `None` como valor por defecto ")
@@ -127,7 +130,7 @@ class DownEmbedder:
     def embed_documents(self, items):
         raise LLMUnavailableError("down")
 
-    def embed_query(self, query):
+    def embed_query(self, query, *, deadline=None):
         raise LLMUnavailableError("down")
 
 
@@ -143,7 +146,7 @@ def test_search_failure_is_503_not_500(client) -> None:
 
 
 class NoQuotaEmbedder(DownEmbedder):
-    def embed_query(self, query):
+    def embed_query(self, query, *, deadline=None):
         raise QuotaExhaustedError("429 PerDay")
 
 
@@ -282,7 +285,7 @@ def test_the_db_connection_is_released_before_the_answer_starts(client, conn, em
         order.append("db closed")
 
     class RecordingLLM(FakeLLM):
-        def stream(self, system: str, user: str):
+        def stream(self, system: str, user: str, *, deadline: float | None = None):
             order.append("llm starts")
             yield from super().stream(system, user)
 
@@ -306,7 +309,7 @@ def test_an_empty_or_cut_answer_is_an_error_not_done(
     client, conn, embedder, caplog, deltas, expected
 ) -> None:
     http, llm = client
-    llm.stream = lambda system, user: iter(deltas)
+    llm.stream = lambda system, user, *, deadline=None: iter(deltas)
     ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
 
     events = parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text)
@@ -317,3 +320,15 @@ def test_an_empty_or_cut_answer_is_an_error_not_done(
         # El motivo queda en el log para nosotros, no en la respuesta.
         assert "incompleta" in caplog.text
         assert "MAX_TOKENS" not in events[-1][1]["message"]
+
+
+def test_search_and_answer_share_one_deadline(client, conn, embedder) -> None:
+    http, llm = client
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    start = time.monotonic()
+    http.post("/ask", json={"question": "query parameter optional"})
+
+    # El mismo instante para los dos: si la búsqueda gasta tiempo, a la respuesta le queda menos.
+    assert llm.deadline is not None
+    assert llm.deadline == embedder.deadline
+    assert 44 < llm.deadline - start < 50

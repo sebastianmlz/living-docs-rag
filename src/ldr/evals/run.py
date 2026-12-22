@@ -66,9 +66,9 @@ class CachedQueryEmbedder:
     def embed_documents(self, items: list[tuple[str, str]]) -> list[np.ndarray]:
         return self.inner.embed_documents(items)
 
-    def embed_query(self, query: str) -> np.ndarray:
+    def embed_query(self, query: str, *, deadline: float | None = None) -> np.ndarray:
         if query not in self._cache:
-            self._cache[query] = self.inner.embed_query(query)
+            self._cache[query] = self.inner.embed_query(query, deadline=deadline)
         return self._cache[query]
 
 
