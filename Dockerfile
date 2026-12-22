@@ -66,6 +66,6 @@ ENV APP_VERSION=${GIT_SHA}
 USER app
 EXPOSE 8000
 
-# Render (y otras plataformas) dicen en $PORT dónde escuchar. `exec` hace que uvicorn sea el proceso
-# 1 y reciba las señales de apagado: termina los requests en curso en vez de cortarlos.
+# La plataforma puede decir en $PORT dónde escuchar. `exec` hace que uvicorn sea el proceso 1 y
+# reciba las señales de apagado: termina los requests en curso en vez de cortarlos.
 CMD ["sh", "-c", "exec uvicorn ldr.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

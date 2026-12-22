@@ -1,7 +1,7 @@
 """Embeddings por API (Gemini): la API queda liviana porque no carga ningún modelo en memoria.
 
-Medido el 2026-11-27: el modelo local (embeddinggemma-300m) ocupa unos 590 MB de RAM, más que los
-512 MB del plan gratuito de Render. Con este embedder el modelo corre en los servidores de Google.
+Medido el 2026-11-27: el modelo local (embeddinggemma-300m) ocupa unos 590 MB de RAM, demasiado
+para un servidor pequeño. Con este embedder el modelo corre en los servidores de Google.
 
 Lo que hay que respetar del free tier (aistudio.google.com/rate-limit, noviembre de 2026):
 100 requests y 30.000 tokens por minuto, 1.000 requests por día. Un `Pacer` espera antes de pasarse

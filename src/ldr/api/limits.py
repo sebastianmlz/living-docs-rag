@@ -45,10 +45,10 @@ class Usage:
 def client_ip(request: Request, header: str | None) -> str:
     """La IP del visitante.
 
-    Detrás de un proxy (Render, con Cloudflare delante), `request.client.host` es la IP del proxy, y la
-    del visitante viene en un header. Se lee SOLO el header configurado: `X-Forwarded-For` lo puede
-    escribir el propio cliente, y Render no lo limpia (solo agrega al final), así que confiar en él
-    permitiría saltarse el límite inventando una IP distinta en cada pregunta.
+    Detrás de un proxy (el de Vercel, en producción), `request.client.host` es la IP del proxy, y la del
+    visitante viene en un header. Se lee SOLO el header configurado: `X-Forwarded-For` lo puede escribir
+    el propio cliente, y no todos los proxies lo limpian, así que confiar en él permitiría saltarse el
+    límite inventando una IP distinta en cada pregunta.
     """
     if header and (value := request.headers.get(header)):
         return value.split(",")[0].strip()
@@ -97,7 +97,7 @@ class BodySizeLimit:
     """Rechaza los POST con cuerpo de más de `max_bytes` ANTES de leerlo.
 
     FastAPI lee y parsea el JSON entero antes de validar que la pregunta tenga como máximo 1000
-    caracteres: sin esto, un cuerpo de cientos de MB llenaría los 512 MB del plan gratis de Render.
+    caracteres: sin esto, un cuerpo de cientos de MB llenaría la memoria del servidor.
     Middleware ASGI puro (no BaseHTTPMiddleware), para no meterse en el streaming de /ask.
     """
 
