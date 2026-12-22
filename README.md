@@ -186,3 +186,7 @@ tests/
 - [x] Deployment: Docker image built and scanned in CI, deployed on Vercel Container Runtime with Neon for Postgres
 - [ ] Scheduled re-ingestion
 - [ ] Prompt-injection tests and evals in CI
+
+## License
+
+[MIT](LICENSE). The evaluation files in `evals/` quote the [FastAPI documentation](https://github.com/fastapi/fastapi), also under MIT, copyright (c) 2018 Sebastián Ramírez. This project is independent and not affiliated with FastAPI.
