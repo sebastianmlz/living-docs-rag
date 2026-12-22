@@ -19,6 +19,10 @@ updates:
     groups:
       python-minor:
         update-types: [minor, patch]
+    ignore:
+      # El CI no instala fastembed (grupo "local"), así que su verde no prueba nada, y los evals
+      # publicados dependen de sus vectores: se actualiza a mano, comparando los vectores antes.
+      - dependency-name: fastembed
 
   # Imágenes del Dockerfile (python base y uv).
   - package-ecosystem: docker
