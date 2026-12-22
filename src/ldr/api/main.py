@@ -40,9 +40,20 @@ class Services:
     llm: LLMClient | None  # None si no hay GEMINI_API_KEY: /ask responde 503 en vez de romperse
 
 
+def require_client_salt(settings: Settings) -> None:
+    """Sin sal, el hash de una IPv4 se revierte probándolas todas: sería guardar las IPs casi a la vista.
+
+    Solo importa donde se guardan IPs reales: detrás de un proxy y con límite diario. En local no se pide.
+    """
+    stores_ips = bool(settings.client_ip_header) and settings.ask_daily_limit > 0
+    if stores_ips and not settings.client_hash_salt.get_secret_value().strip():
+        raise RuntimeError("Falta CLIENT_HASH_SALT: sin ella, las IPs guardadas se pueden revertir")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    require_client_salt(settings)
     services = Services(
         # En /ask online no conviene esperar los 5 reintentos con backoff largo pensados para ingesta.
         embedder=make_embedder(settings, max_attempts=3, base_delay=1.0),

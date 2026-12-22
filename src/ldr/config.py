@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     # x-vercel-forwarded-for. Vacío: la IP de la conexión (desarrollo local). Nunca X-Forwarded-For: el
     # cliente lo puede falsificar.
     client_ip_header: str | None = None
-    # Sal del hash de las IPs en la tabla ask_usage. En producción, un valor largo y aleatorio.
+    # Sal del hash de las IPs en la tabla ask_usage. En producción, un valor largo y aleatorio:
+    # con CLIENT_IP_HEADER y límite diario, la API no arranca sin ella.
     client_hash_salt: SecretStr = SecretStr("")
 
     corpus_dir: Path = Path("data/fastapi")
