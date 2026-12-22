@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Database connection held during the whole answer.** FastAPI closes `yield` dependencies after the response is sent, so `/ask` kept its Postgres connection open while the model was writing. It is now released as soon as the search is done.
+
 ## [1.1.0] - 2026-12-20
 
 Production stability polish, hardening, and migration from Render to Vercel Container Runtime.
