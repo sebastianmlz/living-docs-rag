@@ -4,6 +4,7 @@ Cada pregunta gasta cuota de Gemini (1 embedding + 1 respuesta), y el free tier 
 día para TODA la API. El límite reparte esa cuota: nadie puede gastarla entera.
 """
 
+import datetime
 import hashlib
 import ipaddress
 from dataclasses import dataclass
@@ -19,7 +20,7 @@ _RECORD = """
 INSERT INTO ask_usage (client, day, count)
 VALUES (%s, (now() AT TIME ZONE 'America/Los_Angeles')::date, 1)
 ON CONFLICT (client, day) DO UPDATE SET count = ask_usage.count + 1
-RETURNING count,
+RETURNING count, day,
     -- segundos hasta la medianoche del Pacífico: el Retry-After de la respuesta 429
     ceil(extract(epoch FROM
         ((now() AT TIME ZONE 'America/Los_Angeles')::date + 1)
@@ -36,6 +37,7 @@ DELETE FROM ask_usage WHERE day < (now() AT TIME ZONE 'America/Los_Angeles')::da
 @dataclass(frozen=True)
 class Usage:
     count: int  # preguntas de este visitante hoy, contando la actual
+    day: datetime.date  # el día (de Gemini) en que se contó: la devolución va a ese mismo día
     retry_after_s: int  # segundos hasta que se renueva el límite
 
 
@@ -78,7 +80,16 @@ def record_ask(conn: psycopg.Connection, client: str) -> Usage:
         conn.execute(_PURGE)
     if row is None:  # no pasa: INSERT ... RETURNING siempre devuelve la fila
         raise RuntimeError("ask_usage no devolvió la fila")
-    return Usage(count=row[0], retry_after_s=row[1])
+    return Usage(count=row[0], day=row[1], retry_after_s=row[2])
+
+
+def refund_ask(conn: psycopg.Connection, client: str, day: datetime.date) -> None:
+    """Devuelve una pregunta que no pudimos responder: el visitante no paga por nuestras fallas."""
+    with conn.transaction():
+        conn.execute(
+            "UPDATE ask_usage SET count = count - 1 WHERE client = %s AND day = %s AND count > 0",
+            (client, day),
+        )
 
 
 class BodySizeLimit:

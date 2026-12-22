@@ -1,5 +1,6 @@
 import json
 import time
+from contextlib import nullcontext
 
 import psycopg
 import pytest
@@ -7,8 +8,8 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from test_pipeline import ERRORS_DOC, QUERY_DOC
 
-from ldr.api.limits import client_key
-from ldr.api.main import Services, app, get_db, get_services
+from ldr.api.limits import client_key, record_ask, refund_ask
+from ldr.api.main import Services, app, get_db, get_db_opener, get_services
 from ldr.config import Settings, get_settings
 from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 from ldr.generate.prompts import NO_ANSWER
@@ -55,6 +56,7 @@ def client(conn, embedder):
         client_hash_salt=SecretStr("test-salt"),
     )
     app.dependency_overrides[get_db] = lambda: conn
+    app.dependency_overrides[get_db_opener] = lambda: lambda: nullcontext(conn)
     app.dependency_overrides[get_services] = lambda: Services(embedder, None, llm)
     app.dependency_overrides[get_settings] = lambda: settings
     yield TestClient(app), llm
@@ -332,3 +334,71 @@ def test_search_and_answer_share_one_deadline(client, conn, embedder) -> None:
     assert llm.deadline is not None
     assert llm.deadline == embedder.deadline
     assert 44 < llm.deadline - start < 50
+
+
+def questions_used(conn) -> int:
+    return conn.execute("SELECT coalesce(sum(count), 0) FROM ask_usage").fetchone()[0]
+
+
+@pytest.mark.parametrize("error", [LLMUnavailableError, QuotaExhaustedError])
+def test_a_question_the_llm_could_not_answer_is_refunded(client, conn, embedder, error) -> None:
+    http, llm = client
+    llm.fail, llm.error = True, error
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    # Más intentos que el límite: ninguno cuenta, así que nunca llega el 429.
+    statuses = [ask_from(http, "203.0.113.7").status_code for _ in range(LIMIT + 1)]
+
+    assert statuses == [200] * (LIMIT + 1)
+    assert questions_used(conn) == 0
+
+
+def test_a_question_whose_search_failed_is_refunded(client, conn) -> None:
+    http, llm = client
+    app.dependency_overrides[get_services] = lambda: Services(DownEmbedder(), None, llm)
+
+    statuses = [ask_from(http, "203.0.113.7").status_code for _ in range(LIMIT + 1)]
+
+    assert statuses == [503] * (LIMIT + 1)
+    assert questions_used(conn) == 0
+
+
+def test_an_empty_answer_is_refunded_but_a_partial_one_is_not(client, conn, embedder) -> None:
+    http, llm = client
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    llm.stream = lambda system, user, *, deadline=None: iter([Delta(usage=Usage(200, 0))])
+    ask_from(http, "203.0.113.7")
+    assert questions_used(conn) == 0
+
+    def cut_halfway(system, user, *, deadline=None):
+        yield Delta(text="Usa `None`")
+        raise LLMUnavailableError("cut")
+
+    llm.stream = cut_halfway
+    ask_from(http, "203.0.113.7")
+    assert questions_used(conn) == 1  # ya leyó una parte: cuenta
+
+
+def test_a_failed_refund_does_not_break_the_answer(client, conn, embedder) -> None:
+    http, llm = client
+    llm.fail = True
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    def broken():
+        raise psycopg.OperationalError("connection timeout")
+
+    app.dependency_overrides[get_db_opener] = lambda: broken
+    events = parse_sse(ask_from(http, "203.0.113.7").text)
+
+    assert events[-1][0] == "error"
+    assert events[-1][1]["code"] == "unavailable"
+
+
+def test_a_refund_never_goes_below_zero_nor_touches_other_visitors(conn) -> None:
+    usage = record_ask(conn, "a")
+    record_ask(conn, "b")
+    refund_ask(conn, "a", usage.day)
+    refund_ask(conn, "a", usage.day)
+
+    assert dict(conn.execute("SELECT client, count FROM ask_usage")) == {"a": 0, "b": 1}
