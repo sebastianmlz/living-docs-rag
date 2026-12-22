@@ -27,7 +27,7 @@ import numpy as np
 from google import genai
 from google.genai import types
 
-from ldr.generate.gemini_client import GEMINI_API_VERSION, with_retries
+from ldr.generate.gemini_client import GEMINI_API_VERSION, attempt_options, with_retries
 
 logger = logging.getLogger(__name__)
 
@@ -114,6 +114,7 @@ class GeminiEmbedder:
         self._config = types.EmbedContentConfig(output_dimensionality=dim)
         self._max_texts = max_texts_per_request
         self._max_tokens = max_tokens_per_request
+        self._timeout_s = timeout_s
         self._max_attempts = max_attempts
         self._base_delay = base_delay
         self._pacer = pacer or Pacer(tokens_per_minute, requests_per_minute)
@@ -128,8 +129,8 @@ class GeminiEmbedder:
             vectors.extend(self._embed(batch))
         return vectors
 
-    def embed_query(self, query: str) -> np.ndarray:
-        return self._embed([QUERY_TEMPLATE.format(text=query)])[0]
+    def embed_query(self, query: str, *, deadline: float | None = None) -> np.ndarray:
+        return self._embed([QUERY_TEMPLATE.format(text=query)], deadline)[0]
 
     def _batches(self, texts: list[str]) -> Iterator[list[str]]:
         batch: list[str] = []
@@ -144,14 +145,18 @@ class GeminiEmbedder:
         if batch:
             yield batch
 
-    def _embed(self, texts: list[str]) -> list[np.ndarray]:
+    def _embed(self, texts: list[str], deadline: float | None = None) -> list[np.ndarray]:
         # Cada texto en su propio Content: con gemini-embedding-2, varios textos dentro de UN Content
         # devuelven un solo vector que mezcla todos.
         contents = [types.Content(parts=[types.Part(text=t)]) for t in texts]
 
         def call() -> list[np.ndarray]:
             response = self._client.models.embed_content(
-                model=self.model, contents=contents, config=self._config
+                model=self.model,
+                contents=contents,
+                config=self._config.model_copy(
+                    update={"http_options": attempt_options(self._timeout_s, deadline)}
+                ),
             )
             embeddings = response.embeddings or []
             if len(embeddings) != len(texts):
@@ -160,5 +165,9 @@ class GeminiEmbedder:
 
         self._pacer.wait(sum(estimate_tokens(t) for t in texts), requests=len(texts))
         return with_retries(
-            call, model=self.model, max_attempts=self._max_attempts, base_delay=self._base_delay
+            call,
+            model=self.model,
+            max_attempts=self._max_attempts,
+            base_delay=self._base_delay,
+            deadline=deadline,
         )

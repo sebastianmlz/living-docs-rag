@@ -41,7 +41,8 @@ class FakeEmbedder:
         self.calls = getattr(self, "calls", 0) + len(items)
         return [self._vector(f"{title} {text}") for title, text in items]
 
-    def embed_query(self, query: str) -> np.ndarray:
+    def embed_query(self, query: str, *, deadline: float | None = None) -> np.ndarray:
+        self.deadline = deadline
         return self._vector(query)
 
 

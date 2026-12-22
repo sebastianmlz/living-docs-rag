@@ -24,14 +24,20 @@ class Retriever:
     reranker: Reranker | None = None
 
     def search(
-        self, conn: psycopg.Connection, query: str, *, mode: Mode = "hybrid", k: int = 5
+        self,
+        conn: psycopg.Connection,
+        query: str,
+        *,
+        mode: Mode = "hybrid",
+        k: int = 5,
+        deadline: float | None = None,
     ) -> list[Hit]:
         rankings: list[list[Hit]] = []
         if mode in ("vector", "hybrid"):
             rankings.append(
                 vector_search(
                     conn,
-                    self.embedder.embed_query(query),
+                    self.embedder.embed_query(query, deadline=deadline),
                     model=self.embedder.model_name,
                     dim=self.embedder.dim,
                     strategy=self.strategy,

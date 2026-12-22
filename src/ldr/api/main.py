@@ -159,6 +159,7 @@ def ask(
     Errores antes del stream: 429 `rate_limited` (con Retry-After), 503 `quota_exhausted` o
     `unavailable`, 400 `rerank_disabled`, 503 `not_configured` y 422 si la pregunta no es válida.
     """
+    deadline = time.monotonic() + settings.ask_first_text_timeout_s
     if services.llm is None:
         raise HTTPException(
             503, error("not_configured", "El servidor no tiene un modelo configurado.")
@@ -187,7 +188,7 @@ def ask(
     )
     start = time.perf_counter()
     try:
-        hits = retriever.search(conn, body.question, mode=body.mode, k=body.k)
+        hits = retriever.search(conn, body.question, mode=body.mode, k=body.k, deadline=deadline)
     except LLMUnavailableError as exc:
         # Con embeddings por API, buscar también depende de Gemini (cuota, caídas).
         logging.getLogger(__name__).error("búsqueda falló: %s", exc)
@@ -200,4 +201,6 @@ def ask(
         )
         raise HTTPException(503, detail) from exc
     retrieval_ms = (time.perf_counter() - start) * 1000
-    return EventSourceResponse(answer_events(services.llm, body.question, hits, retrieval_ms))
+    return EventSourceResponse(
+        answer_events(services.llm, body.question, hits, retrieval_ms, deadline=deadline)
+    )

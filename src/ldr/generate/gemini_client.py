@@ -20,6 +20,10 @@ GEMINI_API_VERSION = "v1beta"
 # arreglan reintentando.
 RETRYABLE = {429, 500, 503, 504}
 
+# Con menos tiempo que esto no se empieza otro intento: el primer texto puede tardar más de 10 s, así
+# que casi seguro fallaría igual y solo haría esperar más al usuario.
+MIN_ATTEMPT_S = 10.0
+
 # Cómo termina una respuesta completa. Cualquier otro motivo (MAX_TOKENS, SAFETY, RECITATION...) significa
 # que Gemini la cortó. None: el stream terminó sin decir el motivo.
 NORMAL_FINISH = (None, types.FinishReason.STOP, types.FinishReason.FINISH_REASON_UNSPECIFIED)
@@ -105,6 +109,7 @@ class GeminiClient:
         self._client = genai.Client(
             api_key=api_key, http_options=http_options(timeout_s, server_timeout_s)
         )
+        self._timeout_s = timeout_s
         self._max_attempts = max_attempts
         self._base_delay = base_delay
         self._config = types.GenerateContentConfig(
@@ -117,11 +122,12 @@ class GeminiClient:
     def close(self) -> None:
         self._client.close()
 
-    def stream(self, system: str, user: str) -> Iterator[Delta]:
+    def stream(self, system: str, user: str, *, deadline: float | None = None) -> Iterator[Delta]:
         config = self._config.model_copy(update={"system_instruction": system})
-        chunks = self._open_stream(user, config)
+        chunks = self._open_stream(user, config, deadline)
         usage = None
         finish = None
+        started = False
         try:
             for chunk in chunks:
                 if chunk.usage_metadata:
@@ -129,7 +135,10 @@ class GeminiClient:
                 if chunk.candidates and chunk.candidates[0].finish_reason:
                     finish = chunk.candidates[0].finish_reason
                 if chunk.text:
+                    started = True
                     yield Delta(text=chunk.text)
+                elif not started and deadline is not None and time.monotonic() > deadline:
+                    raise LLMUnavailableError(f"Gemini ({self.model}): sin texto a tiempo")
         except (errors.APIError, httpx2.TransportError) as exc:
             # A mitad de la respuesta ya no se puede reintentar: el usuario ya vio una parte.
             raise _unavailable(f"Gemini cortó la respuesta: {_failure(exc)[1]}", exc) from exc
@@ -164,13 +173,17 @@ class GeminiClient:
         return self._with_retries(call)
 
     def _open_stream(
-        self, user: str, config: types.GenerateContentConfig
+        self, user: str, config: types.GenerateContentConfig, deadline: float | None
     ) -> Iterator[types.GenerateContentResponse]:
         """El error, si ocurre, llega al pedir el PRIMER pedazo: por eso se reintenta hasta obtenerlo."""
 
         def call() -> Iterator[types.GenerateContentResponse]:
             stream = self._client.models.generate_content_stream(
-                model=self.model, contents=user, config=config
+                model=self.model,
+                contents=user,
+                config=config.model_copy(
+                    update={"http_options": attempt_options(self._timeout_s, deadline)}
+                ),
             )
             try:
                 first = next(stream)
@@ -178,30 +191,57 @@ class GeminiClient:
                 return iter(())
             return _prepend(first, stream)
 
-        return self._with_retries(call)
+        return self._with_retries(call, deadline)
 
-    def _with_retries[T](self, call: Callable[[], T]) -> T:
+    def _with_retries[T](self, call: Callable[[], T], deadline: float | None = None) -> T:
         return with_retries(
-            call, model=self.model, max_attempts=self._max_attempts, base_delay=self._base_delay
+            call,
+            model=self.model,
+            max_attempts=self._max_attempts,
+            base_delay=self._base_delay,
+            deadline=deadline,
         )
 
 
+def attempt_options(timeout_s: float, deadline: float | None) -> types.HttpOptions | None:
+    """La espera de UN intento: la normal, o lo que quede hasta `deadline` si es menos.
+
+    Se combina con las opciones del cliente, así que el X-Server-Timeout de `http_options` se conserva.
+    """
+    if deadline is None:
+        return None
+    remaining = max(deadline - time.monotonic(), 0.001)  # 0 significaría "sin límite"
+    return types.HttpOptions(timeout=max(int(min(timeout_s, remaining) * 1000), 1))
+
+
 def with_retries[T](
-    call: Callable[[], T], *, model: str, max_attempts: int, base_delay: float
+    call: Callable[[], T],
+    *,
+    model: str,
+    max_attempts: int,
+    base_delay: float,
+    deadline: float | None = None,
 ) -> T:
     """Reintenta con backoff exponencial con jitter: 1 s, 2 s, ... (± azar).
 
     El jitter evita que muchos clientes que fallaron a la vez reintenten todos en el mismo instante.
     La usan el cliente del LLM y el de embeddings: los errores de Gemini son los mismos.
+    Con `deadline`, no empieza un intento si quedan menos de MIN_ATTEMPT_S.
     """
+
+    def no_time(wait: float = 0) -> bool:
+        return deadline is not None and time.monotonic() + wait + MIN_ATTEMPT_S > deadline
+
+    if no_time():
+        raise LLMUnavailableError(f"Gemini ({model}): no queda tiempo para preguntarle")
     for attempt in range(1, max_attempts + 1):
         try:
             return call()
         except (errors.APIError, httpx2.TransportError) as exc:
             retryable, reason = _failure(exc)
-            if not retryable or attempt == max_attempts:
-                raise _unavailable(f"Gemini no respondió ({model}): {reason}", exc) from exc
             delay = base_delay * 2 ** (attempt - 1) * random.uniform(0.75, 1.25)  # noqa: S311
+            if not retryable or attempt == max_attempts or no_time(delay):
+                raise _unavailable(f"Gemini no respondió ({model}): {reason}", exc) from exc
             logger.warning("gemini %s, reintento %d en %.1fs", reason, attempt, delay)
             time.sleep(delay)
     raise AssertionError("unreachable")

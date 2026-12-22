@@ -45,5 +45,6 @@ class FastembedEmbedder:
         texts = [self.spec.document_template.format(title=t or "none", text=x) for t, x in items]
         return list(self._model.embed(texts, batch_size=self.batch_size))
 
-    def embed_query(self, query: str) -> np.ndarray:
+    def embed_query(self, query: str, *, deadline: float | None = None) -> np.ndarray:
+        # Local: no espera a nadie, así que `deadline` no aplica.
         return next(iter(self._model.embed([self.spec.query_template.format(text=query)])))

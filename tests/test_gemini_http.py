@@ -11,6 +11,7 @@ from google import genai
 from google.genai import types
 
 from ldr.embed.gemini_impl import GeminiEmbedder
+from ldr.generate import gemini_client
 from ldr.generate.gemini_client import GeminiClient
 from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 
@@ -95,6 +96,37 @@ def test_sdk_retries_503_then_streams_with_server_deadline(gemini):
     assert [deadline for _, deadline in requests] == ["120", "120"]
     for path, _ in requests:
         assert path.startswith("/v1beta/")
+
+
+def test_sdk_attempt_only_waits_the_time_left(server, monkeypatch):
+    monkeypatch.setattr(gemini_client, "MIN_ATTEMPT_S", 0.1)
+    responses, requests = server
+    responses.append(None)
+    client = GeminiClient("fake-key", "gemini-test", timeout_s=30, base_delay=0)
+    try:
+        start = time.monotonic()
+        with pytest.raises(LLMUnavailableError, match="timeout"):
+            list(client.stream("system", "user", deadline=start + 0.3))
+        assert time.monotonic() - start < 5  # y no los 30 s de un intento normal
+    finally:
+        client.close()
+    # El plazo de Gemini para la respuesta COMPLETA no se acorta: es otro (ver http_options).
+    assert [deadline for _, deadline in requests] == ["120"]
+
+
+def test_sdk_embedding_only_waits_the_time_left(server, monkeypatch):
+    monkeypatch.setattr(gemini_client, "MIN_ATTEMPT_S", 0.1)
+    responses, requests = server
+    responses.append(None)
+    embedder = GeminiEmbedder("fake-key", dim=2, timeout_s=30, base_delay=0)
+    try:
+        start = time.monotonic()
+        with pytest.raises(LLMUnavailableError, match="timeout"):
+            embedder.embed_query("test", deadline=start + 0.3)
+        assert time.monotonic() - start < 5
+    finally:
+        embedder.close()
+    assert len(requests) == 1
 
 
 def test_sdk_daily_quota_is_not_retried(gemini):
