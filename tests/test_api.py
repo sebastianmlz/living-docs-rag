@@ -10,6 +10,7 @@ from test_pipeline import ERRORS_DOC, QUERY_DOC
 
 from ldr.api.limits import client_key, record_ask, refund_ask
 from ldr.api.main import Services, app, get_db, get_db_opener, get_services
+from ldr.api.schemas import ErrorResponse
 from ldr.config import Settings, get_settings
 from ldr.generate.llm import Delta, LLMUnavailableError, QuotaExhaustedError, Usage
 from ldr.generate.prompts import NO_ANSWER
@@ -434,3 +435,51 @@ def test_done_says_not_found_when_nothing_was_retrieved(client) -> None:
     events = parse_sse(http.post("/ask", json={"question": "anything at all?"}).text)
 
     assert events[-1][1]["not_found"] is True
+
+
+def resolve(schema: dict, spec: dict) -> dict:
+    return spec["components"]["schemas"][schema["$ref"].rsplit("/", 1)[-1]]
+
+
+def test_openapi_describes_the_stream_and_every_error() -> None:
+    spec = app.openapi()
+    responses = spec["paths"]["/ask"]["post"]["responses"]
+
+    assert set(responses) == {"200", "400", "411", "413", "422", "429", "503"}
+    assert list(responses["200"]["content"]) == ["text/event-stream"]
+    assert "Retry-After" in responses["429"]["headers"]
+    for status in ("400", "411", "413", "429", "503"):
+        schema = responses[status]["content"]["application/json"]["schema"]
+        assert resolve(schema, spec)["required"] == ["detail"]
+
+
+def test_the_documented_stream_matches_a_real_one(client, conn, embedder) -> None:
+    # Si /ask cambia un evento y nadie actualiza el ejemplo, este test lo dice.
+    http, _llm = client
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    content = app.openapi()["paths"]["/ask"]["post"]["responses"]["200"]["content"]
+    documented = dict(parse_sse(content["text/event-stream"]["example"]))
+    real = dict(parse_sse(http.post("/ask", json={"question": "query parameter optional"}).text))
+
+    assert documented.keys() == real.keys()
+    assert documented["sources"][0].keys() == real["sources"][0].keys()
+    assert documented["delta"].keys() == real["delta"].keys()
+    assert documented["done"].keys() == real["done"].keys()
+
+
+@pytest.mark.parametrize("status", [411, 413, 429, 503])
+def test_real_errors_match_the_documented_schema(client, embedder, status) -> None:
+    http, _llm = client
+    ok = {"question": "valid question"}
+    if status == 411:
+        response = http.post("/ask", content=iter([b"{}"]))
+    elif status == 413:
+        response = http.post("/ask", content="a" * 20_000)
+    elif status == 429:
+        response = [http.post("/ask", json=ok) for _ in range(LIMIT + 1)][-1]
+    else:
+        app.dependency_overrides[get_services] = lambda: Services(embedder, None, None)
+        response = http.post("/ask", json=ok)
+
+    assert response.status_code == status
+    ErrorResponse.model_validate(response.json())
