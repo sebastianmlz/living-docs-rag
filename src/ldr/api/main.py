@@ -106,7 +106,9 @@ class AskRequest(BaseModel):
     rerank: bool = False
 
 
-Db = Annotated[psycopg.Connection, Depends(get_db)]
+# scope="function": la conexión se cierra al terminar la función del endpoint. Por defecto FastAPI la
+# cierra DESPUÉS de enviar la respuesta, y en /ask eso la retenía todo el stream del LLM.
+Db = Annotated[psycopg.Connection, Depends(get_db, scope="function")]
 
 
 def error(code: str, message: str) -> dict[str, str]:
@@ -151,8 +153,8 @@ def ask(
 ) -> EventSourceResponse:
     """Responde en streaming (Server-Sent Events): eventos `sources`, `delta`*, y `done` o `error`.
 
-    La búsqueda se hace ANTES de empezar a transmitir: así la conexión a la BD se libera al terminar el
-    request, y el stream solo depende del LLM.
+    La búsqueda se hace ANTES de empezar a transmitir: así la conexión a la BD se libera al terminar esta
+    función (ver `Db`), y el stream solo depende del LLM.
 
     Errores antes del stream: 429 `rate_limited` (con Retry-After), 503 `quota_exhausted` o
     `unavailable`, 400 `rerank_disabled`, 503 `not_configured` y 422 si la pregunta no es válida.

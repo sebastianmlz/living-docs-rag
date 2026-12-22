@@ -269,3 +269,25 @@ def test_db_operational_error_is_503_not_500(client) -> None:
     assert "connection timeout" not in response.json()["detail"]["message"]
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
     assert llm.calls == 0
+
+
+def test_the_db_connection_is_released_before_the_answer_starts(client, conn, embedder) -> None:
+    http, _llm = client
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    order: list[str] = []
+
+    def tracked_db():
+        order.append("db open")
+        yield conn
+        order.append("db closed")
+
+    class RecordingLLM(FakeLLM):
+        def stream(self, system: str, user: str):
+            order.append("llm starts")
+            yield from super().stream(system, user)
+
+    app.dependency_overrides[get_db] = tracked_db
+    app.dependency_overrides[get_services] = lambda: Services(embedder, None, RecordingLLM())
+    http.post("/ask", json={"question": "query parameter optional"})
+
+    assert order == ["db open", "db closed", "llm starts"]
