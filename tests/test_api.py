@@ -483,3 +483,42 @@ def test_real_errors_match_the_documented_schema(client, embedder, status) -> No
 
     assert response.status_code == status
     ErrorResponse.model_validate(response.json())
+
+
+def production_settings(**changes) -> Settings:
+    # Embeddings por API y sin reranker, como en producción: arrancar no carga ningún modelo.
+    values = {
+        "gemini_api_key": SecretStr("fake"),
+        "embedding_model": "gemini-embedding-2:768",
+        "rerank_enabled": False,
+        "client_ip_header": "x-vercel-forwarded-for",
+        "client_hash_salt": SecretStr("a-long-random-value"),
+        "ask_daily_limit": 5,
+    }
+    return Settings(**(values | changes))
+
+
+@pytest.mark.parametrize("salt", ["", "   "])
+def test_does_not_start_behind_a_proxy_without_a_salt(monkeypatch, salt) -> None:
+    settings = production_settings(client_hash_salt=SecretStr(salt))
+    monkeypatch.setattr("ldr.api.main.get_settings", lambda: settings)
+
+    with pytest.raises(RuntimeError, match="CLIENT_HASH_SALT"), TestClient(app):
+        pass
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {},  # producción bien configurada
+        {"client_hash_salt": SecretStr(""), "client_ip_header": None},  # desarrollo local
+        {"client_hash_salt": SecretStr(""), "client_ip_header": ""},  # definida pero vacía
+        {"client_hash_salt": SecretStr(""), "ask_daily_limit": 0},  # sin límite no se guarda nada
+    ],
+)
+def test_starts_when_no_unsalted_ip_would_be_stored(monkeypatch, changes) -> None:
+    settings = production_settings(**changes)
+    monkeypatch.setattr("ldr.api.main.get_settings", lambda: settings)
+
+    with TestClient(app) as http:
+        assert http.get("/health").status_code == 200
