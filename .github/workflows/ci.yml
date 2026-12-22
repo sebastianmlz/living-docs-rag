@@ -106,6 +106,8 @@ jobs:
           enable-cache: true
       # Sin el grupo "local" (fastembed + onnxruntime, ~0.5 GB): los tests usan embeddings falsos.
       - run: uv sync --locked --no-group local
+      # Aquí y no en lint: mypy necesita las dependencias instaladas para conocer sus tipos.
+      - run: uv run --no-sync mypy
       - run: uv run --no-sync python -m ldr.migrate
       - run: uv run --no-sync pytest
 

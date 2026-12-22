@@ -36,6 +36,7 @@ DELETE FROM ask_usage WHERE day < (now() AT TIME ZONE 'America/Los_Angeles')::da
 
 @dataclass(frozen=True)
 class Usage:
+    client: str  # quién preguntó (ver `client_key`)
     count: int  # preguntas de este visitante hoy, contando la actual
     day: datetime.date  # el día (de Gemini) en que se contó: la devolución va a ese mismo día
     retry_after_s: int  # segundos hasta que se renueva el límite
@@ -80,15 +81,15 @@ def record_ask(conn: psycopg.Connection, client: str) -> Usage:
         conn.execute(_PURGE)
     if row is None:  # no pasa: INSERT ... RETURNING siempre devuelve la fila
         raise RuntimeError("ask_usage no devolvió la fila")
-    return Usage(count=row[0], day=row[1], retry_after_s=row[2])
+    return Usage(client=client, count=row[0], day=row[1], retry_after_s=row[2])
 
 
-def refund_ask(conn: psycopg.Connection, client: str, day: datetime.date) -> None:
+def refund_ask(conn: psycopg.Connection, usage: Usage) -> None:
     """Devuelve una pregunta que no pudimos responder: el visitante no paga por nuestras fallas."""
     with conn.transaction():
         conn.execute(
             "UPDATE ask_usage SET count = count - 1 WHERE client = %s AND day = %s AND count > 0",
-            (client, day),
+            (usage.client, usage.day),
         )
 
 

@@ -27,6 +27,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "mypy>=2.5.0",
     "poethepoet>=0.49.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
@@ -56,6 +57,17 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S311"] # assert está bien en tests; random con semilla, no criptografía
 
+[tool.mypy]
+files = ["src"]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# El grupo "local" no se instala en el CI (~0.5 GB): sin él, mypy no encuentra estos módulos.
+module = ["fastembed.*", "huggingface_hub.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
@@ -74,6 +86,7 @@ judge = { cmd = "python -m ldr.evals.judge", help = "Juez LLM: fidelidad y corre
 judge-calibrate = { cmd = "python -m ldr.evals.judge_calibration", help = "¿El juez detecta errores? Lo prueba con respuestas con errores plantados" }
 api = { cmd = "uvicorn ldr.api.main:app --reload", help = "Servidor de desarrollo en :8000" }
 lint = { cmd = "ruff check .", help = "Linter" }
+types = { cmd = "mypy", help = "Revisa los tipos de src" }
 test = { cmd = "pytest", help = "Tests (requiere poe up)" }
 fmt = { sequence = [{ cmd = "ruff format ." }, { cmd = "ruff check --fix ." }], help = "Formatea y corrige" }
-check = { sequence = [{ ref = "lint" }, { cmd = "ruff format --check ." }, { ref = "test" }], help = "Lo mismo que corre el CI" }
+check = { sequence = [{ ref = "lint" }, { cmd = "ruff format --check ." }, { ref = "types" }, { ref = "test" }], help = "Lo mismo que corre el CI" }
