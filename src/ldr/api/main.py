@@ -179,11 +179,10 @@ def ask(
         raise HTTPException(
             400, error("rerank_disabled", "El reranker no está habilitado en este servidor.")
         )
-    client = usage = None
+    usage = None
     if settings.ask_daily_limit > 0:
         ip = client_ip(request, settings.client_ip_header)
-        client = client_key(ip, settings.client_hash_salt.get_secret_value())
-        usage = record_ask(conn, client)
+        usage = record_ask(conn, client_key(ip, settings.client_hash_salt.get_secret_value()))
         if usage.count > settings.ask_daily_limit:
             raise HTTPException(
                 429,
@@ -206,7 +205,7 @@ def ask(
         # Con embeddings por API, buscar también depende de Gemini (cuota, caídas).
         logger.error("búsqueda falló: %s", exc)
         if usage:
-            refund_ask(conn, client, usage.day)
+            refund_ask(conn, usage)
         detail = (
             QUOTA_EXHAUSTED
             if isinstance(exc, QuotaExhaustedError)
@@ -222,7 +221,7 @@ def ask(
             return
         try:
             with open_db() as short_conn:
-                refund_ask(short_conn, client, usage.day)
+                refund_ask(short_conn, usage)
         except psycopg.Error as exc:
             # El usuario tiene que recibir igual su evento `error`.
             logger.error("no se pudo devolver la pregunta: %s", exc)

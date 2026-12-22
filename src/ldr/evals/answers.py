@@ -35,12 +35,13 @@ from ldr.evals.metrics import recall_at_k
 from ldr.generate.llm import LLMClient, LLMUnavailableError
 from ldr.generate.prompts import NO_ANSWER, SYSTEM_PROMPT, build_user_message
 from ldr.retrieve.hit import Hit
+from ldr.retrieve.retriever import Mode, Retriever
 
 logger = logging.getLogger(__name__)
 
 # Los defaults de /ask (src/ldr/api/main.py): se mide lo que recibe un usuario que no elige nada.
 STRATEGY = "markdown"
-MODE = "vector"
+MODE: Mode = "vector"
 K = 5
 
 Verdict = Literal["abstained", "mixed", "answered"]
@@ -281,7 +282,6 @@ def main() -> None:
     from ldr.embed.factory import make_embedder
     from ldr.evals.run import golden_hash, save
     from ldr.generate.gemini_client import GeminiClient
-    from ldr.retrieve.retriever import Retriever
 
     parser = argparse.ArgumentParser(description="Respuestas del sistema y su abstención")
     parser.add_argument("--golden", type=Path, default=Path("evals/golden/golden.jsonl"))

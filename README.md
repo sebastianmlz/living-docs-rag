@@ -136,7 +136,7 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 - **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API stays small and boots fast. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
 - **Configuration** comes from environment variables (`CLIENT_IP_HEADER=x-vercel-forwarded-for`, `DATABASE_URL`, `GEMINI_API_KEY`, CORS origins). Secrets are set in Vercel, never in the repo. `/health` reports `VERCEL_GIT_COMMIT_SHA` automatically.
 
-**Pipeline.** Every PR to `main`, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml), except for documentation-only changes: lint, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel builds and deploys `main` automatically with instant rollback from the dashboard. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
+**Pipeline.** Every PR to `main`, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml), except for documentation-only changes: lint, type check, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel builds and deploys `main` automatically with instant rollback from the dashboard. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
 
 ## Tasks
 
@@ -153,11 +153,11 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 | `uv run poe answers` | Full-system answers and abstention rates (needs `GEMINI_API_KEY`) |
 | `uv run poe judge` | LLM judge: faithfulness and correctness of the latest `poe answers` run |
 | `uv run poe judge-calibrate` | Checks the judge against answers with planted errors |
-| `uv run poe check` | Lint, format check and tests, same as CI |
+| `uv run poe check` | Lint, format check, types and tests, same as CI |
 
 ## Tests
 
-`uv run poe check` runs ruff and the test suite. Tests run against a separate `ldr_test` database inside a transaction that is always rolled back, and use small fakes for the embedding model and the LLM, so they need no network access and no model downloads.
+`uv run poe check` runs ruff, mypy and the test suite. Tests run against a separate `ldr_test` database inside a transaction that is always rolled back, and use small fakes for the embedding model and the LLM, so they need no network access and no model downloads.
 
 ## Project layout
 

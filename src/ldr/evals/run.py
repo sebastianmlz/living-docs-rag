@@ -22,6 +22,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from statistics import fmean, median
+from typing import Any
 
 import numpy as np
 import psycopg
@@ -190,7 +191,7 @@ def main() -> None:
     created = datetime.now()
     out = args.out_dir / f"{created:%Y%m%d-%H%M%S}.json"
     results: list[dict] = []
-    payload = {
+    payload: dict[str, Any] = {
         "created": created.isoformat(timespec="seconds"),
         "complete": False,
         "golden": {"path": args.golden.as_posix(), "sha256": golden_hash(args.golden)},

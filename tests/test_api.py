@@ -398,7 +398,7 @@ def test_a_failed_refund_does_not_break_the_answer(client, conn, embedder) -> No
 def test_a_refund_never_goes_below_zero_nor_touches_other_visitors(conn) -> None:
     usage = record_ask(conn, "a")
     record_ask(conn, "b")
-    refund_ask(conn, "a", usage.day)
-    refund_ask(conn, "a", usage.day)
+    refund_ask(conn, usage)
+    refund_ask(conn, usage)
 
     assert dict(conn.execute("SELECT client, count FROM ask_usage")) == {"a": 0, "b": 1}
