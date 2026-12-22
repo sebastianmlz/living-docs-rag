@@ -27,11 +27,11 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
 
-from ldr.evals.golden import GoldenItem, load, normalize
+from ldr.evals.golden import GoldenItem, load
 from ldr.evals.matcher import to_ranking
 from ldr.evals.metrics import recall_at_k
+from ldr.generate.abstention import classify
 from ldr.generate.llm import LLMClient, LLMUnavailableError
 from ldr.generate.prompts import NO_ANSWER, SYSTEM_PROMPT, build_user_message
 from ldr.retrieve.hit import Hit
@@ -44,7 +44,6 @@ STRATEGY = "markdown"
 MODE: Mode = "vector"
 K = 5
 
-Verdict = Literal["abstained", "mixed", "answered"]
 Search = Callable[[str], list[Hit]]
 
 
@@ -78,30 +77,6 @@ def generate(llm: LLMClient, question: str, hits: list[Hit]) -> Generated:
         input_tokens=usage.input_tokens if usage else None,
         output_tokens=usage.output_tokens if usage else None,
     )
-
-
-_QUOTES = "\"'“”«»"
-
-
-def classify(text: str) -> Verdict:
-    """¿El LLM se abstuvo?
-
-    - abstained: respondió solo NO_ANSWER. Se toleran comillas, énfasis de Markdown
-      (`*`, `_`, `` ` ``) y espacios alrededor, porque el prompt se la muestra entre comillas y el
-      modelo a veces las copia o la resalta. Es la misma tolerancia del frontend (`isNoAnswer` en
-      living-docs-rag-web): los evals cuentan como abstención lo mismo que ve el usuario.
-    - mixed: respondió algo Y además dijo NO_ANSWER (por ejemplo, contesta a medias y dice que no
-      encontró el resto). Se reporta aparte para revisarla a mano.
-    - answered: no aparece NO_ANSWER. OJO: si el modelo tradujo la frase al inglés para una pregunta
-      en inglés, cae aquí. Por eso el reporte lista las respuestas a las preguntas sin respuesta.
-    """
-    # `normalize` ya quita `*` y `` ` ``, pero no `_` (en código significa algo). Aquí se compara
-    # una frase en prosa, así que `_cursiva_` también se quita.
-    answer = normalize(text).replace("_", "").strip(_QUOTES + " .")
-    target = normalize(NO_ANSWER).replace("_", "").strip(" .")
-    if answer == target:
-        return "abstained"
-    return "mixed" if target in answer else "answered"
 
 
 def cache_key(model: str, system: str, user: str) -> str:

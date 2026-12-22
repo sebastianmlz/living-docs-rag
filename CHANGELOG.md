@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`not_found` in the `done` event.** `true` when the docs did not have the answer, so clients no longer need to compare the "not found" sentence. The evals and `/ask` share the same rule.
+
 ### Fixed
 
 - **Database connection held during the whole answer.** FastAPI closes `yield` dependencies after the response is sent, so `/ask` kept its Postgres connection open while the model was writing. It is now released as soon as the search is done.
