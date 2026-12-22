@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - **`not_found` in the `done` event.** `true` when the docs did not have the answer, so clients no longer need to compare the "not found" sentence. The evals and `/ask` share the same rule.
+- **`/ask` fully described in OpenAPI.** `/docs` said it returned an empty JSON. It now documents each streamed event, with an example that a test compares with a real answer, and the 400, 411, 413, 429 and 503 errors with their codes.
 
 ### Fixed
 

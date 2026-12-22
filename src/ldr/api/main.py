@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sse_starlette import EventSourceResponse
 
 from ldr.api.limits import BodySizeLimit, client_ip, client_key, record_ask, refund_ask
+from ldr.api.schemas import ASK_RESPONSES
 from ldr.config import Settings, get_settings
 from ldr.db import connect
 from ldr.embed.base import Embedder
@@ -151,7 +152,7 @@ def health_db(conn: Db) -> dict[str, str]:
     return {"status": "ok", "pgvector": row[0] if row else "missing"}
 
 
-@app.post("/ask")
+@app.post("/ask", response_class=EventSourceResponse, responses=ASK_RESPONSES)
 def ask(
     body: AskRequest,
     request: Request,
@@ -166,9 +167,6 @@ def ask(
     función (ver `Db`), y el stream solo depende del LLM.
 
     Si fallamos sin haber escrito nada, la pregunta no le cuenta al visitante en su límite diario.
-
-    Errores antes del stream: 429 `rate_limited` (con Retry-After), 503 `quota_exhausted` o
-    `unavailable`, 400 `rerank_disabled`, 503 `not_configured` y 422 si la pregunta no es válida.
     """
     deadline = time.monotonic() + settings.ask_first_text_timeout_s
     if services.llm is None:
