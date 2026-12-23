@@ -77,6 +77,7 @@ def test_search_filters_strategy_and_deleted_documents(conn, embedder) -> None:
         embedder,
         ["markdown", "recursive"],
         count_tokens=embedder.count_tokens,
+        allow_mass_delete=True,
     )  # ERRORS_DOC se borra
     hits = Retriever(embedder, strategy="recursive", candidates=50).search(
         conn, "HTTPException error", mode="hybrid", k=50

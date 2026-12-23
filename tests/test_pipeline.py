@@ -1,6 +1,7 @@
+import pytest
 from conftest import FakeEmbedder, make_doc
 
-from ldr.ingest.pipeline import ingest
+from ldr.ingest.pipeline import IncompleteCorpusError, ingest
 
 QUERY_DOC = make_doc(
     "tutorial/query-params.md",
@@ -56,7 +57,14 @@ def test_missing_document_is_tombstoned(conn, embedder) -> None:
     ingest(
         conn, [QUERY_DOC, ERRORS_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens
     )
-    stats = ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    stats = ingest(
+        conn,
+        [QUERY_DOC],
+        embedder,
+        ["markdown"],
+        count_tokens=embedder.count_tokens,
+        allow_mass_delete=True,  # 1 de 2 páginas: pasa el límite
+    )
 
     assert stats.deleted == 1
     row = conn.execute(
@@ -76,6 +84,40 @@ def test_partial_run_does_not_tombstone(conn, embedder) -> None:
     )
 
     assert stats.deleted == 0
+
+
+def snapshot(conn) -> tuple:
+    return conn.execute(
+        "SELECT (SELECT array_agg((path, content_hash, version, deleted_at) ORDER BY id) FROM documents), "
+        "(SELECT array_agg(id ORDER BY id) FROM chunks), (SELECT count(*) FROM chunk_embeddings)"
+    ).fetchone()
+
+
+@pytest.mark.parametrize("kept", [0, 8])
+def test_too_many_missing_pages_stop_before_writing(conn, embedder, kept) -> None:
+    pages = [
+        make_doc(f"p{i}.md", f"# Page {i}\n\n" + f"Text of page {i}. " * 10) for i in range(10)
+    ]
+    ingest(conn, pages, embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    before = snapshot(conn)
+    # Una página nueva en el mismo corpus: tampoco se guarda.
+    extra = make_doc("new.md", "# New\n\n" + "New page. " * 10) if kept else None
+    corpus = pages[:kept] + ([extra] if extra else [])
+
+    with pytest.raises(IncompleteCorpusError, match=f"Faltan {10 - kept} de las 10"):
+        ingest(conn, corpus, embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    assert snapshot(conn) == before
+
+
+def test_a_few_missing_pages_are_removed(conn, embedder) -> None:
+    pages = [
+        make_doc(f"p{i}.md", f"# Page {i}\n\n" + f"Text of page {i}. " * 10) for i in range(10)
+    ]
+    ingest(conn, pages, embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    stats = ingest(conn, pages[:9], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    assert stats.deleted == 1  # justo el 10 %
 
 
 # --- varios modelos de embeddings sobre los mismos chunks ---------------------------------------

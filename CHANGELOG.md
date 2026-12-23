@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **An incomplete copy of the docs could empty the index.** Pages missing from the FastAPI repository are removed from the index, so an empty or partial folder removed them all. Ingestion now stops before writing anything when more than 10% of the indexed pages are missing, unless it runs with `--allow-mass-delete`.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

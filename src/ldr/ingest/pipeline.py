@@ -20,6 +20,14 @@ from ldr.embed.base import Embedder
 from ldr.ingest.chunkers import STRATEGIES, TokenCounter
 from ldr.ingest.loader import Document
 
+# Hasta qué parte de las páginas indexadas puede desaparecer en una corrida. En un mes de cambios de
+# FastAPI (nov-dic 2026) desaparecieron 2 de 157: más de un 10 % casi seguro es un clon incompleto.
+MAX_DELETED_SHARE = 0.10
+
+
+class IncompleteCorpusError(Exception):
+    """El corpus parece incompleto: la ingesta se corta antes de escribir nada."""
+
 
 @dataclass
 class IngestStats:
@@ -42,11 +50,14 @@ def ingest(
     source: str = "fastapi-docs",
     prune: bool = True,
     force: bool = False,
+    allow_mass_delete: bool = False,
     embed_strategies: list[str] | None = None,
     batch_size: int = 64,
 ) -> IngestStats:
     """`count_tokens`: con qué se miden los chunks (ver ldr.ingest.tokens; no depende del modelo).
     `prune`: marcar como borrados los documentos que ya no están (solo si `documents` es el corpus completo).
+    `allow_mass_delete`: aceptar que desaparezca más de MAX_DELETED_SHARE de las páginas; sin esto,
+    lanza IncompleteCorpusError antes de tocar la base.
     `force`: reprocesar aunque el hash no haya cambiado (p. ej. al agregar una estrategia).
     `embed_strategies`: de qué estrategias embeber los chunks (por defecto, las mismas `strategies`).
     Los documentos siempre se cortan en todas las `strategies`: si un documento cambió y solo se
@@ -60,6 +71,13 @@ def ingest(
             (source,),
         )
     }
+
+    gone = _missing_pages(known, documents) if prune else []
+    active = sum(not deleted for _id, _hash, deleted in known.values())
+    if len(gone) > active * MAX_DELETED_SHARE and not allow_mass_delete:
+        raise IncompleteCorpusError(
+            f"Faltan {len(gone)} de las {active} páginas indexadas (máximo {MAX_DELETED_SHARE:.0%})."
+        )
 
     for doc in documents:
         previous = known.get(doc.path)
@@ -76,21 +94,24 @@ def ingest(
             stats.new += 1
         print(f"  {'upd' if previous else 'new'} {doc.path}")
 
-    if prune:
-        present = {doc.path for doc in documents}
-        gone = [
-            doc_id
-            for path, (doc_id, _h, deleted) in known.items()
-            if path not in present and not deleted
-        ]
-        if gone:
-            with conn.transaction():
-                conn.execute("DELETE FROM chunks WHERE document_id = ANY(%s)", (gone,))
-                conn.execute("UPDATE documents SET deleted_at = now() WHERE id = ANY(%s)", (gone,))
-            stats.deleted = len(gone)
+    if gone:
+        with conn.transaction():
+            conn.execute("DELETE FROM chunks WHERE document_id = ANY(%s)", (gone,))
+            conn.execute("UPDATE documents SET deleted_at = now() WHERE id = ANY(%s)", (gone,))
+        stats.deleted = len(gone)
 
     stats.embedded = backfill(conn, embedder, embed_strategies or strategies, batch_size=batch_size)
     return stats
+
+
+def _missing_pages(known: dict[str, tuple[int, str, bool]], documents: list[Document]) -> list[int]:
+    """Ids de las páginas vigentes en la base que ya no están en el corpus."""
+    present = {doc.path for doc in documents}
+    return [
+        doc_id
+        for path, (doc_id, _hash, deleted) in known.items()
+        if path not in present and not deleted
+    ]
 
 
 def _upsert_document(conn: psycopg.Connection, source: str, doc: Document) -> int:

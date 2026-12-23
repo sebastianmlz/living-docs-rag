@@ -9,7 +9,7 @@ from ldr.embed.factory import make_embedder
 from ldr.generate.llm import LLMUnavailableError
 from ldr.ingest.chunkers import STRATEGIES
 from ldr.ingest.loader import load_documents
-from ldr.ingest.pipeline import ingest
+from ldr.ingest.pipeline import IncompleteCorpusError, ingest
 from ldr.ingest.tokens import chunk_token_counter
 
 
@@ -22,6 +22,11 @@ def main() -> None:
     )
     parser.add_argument(
         "--force", action="store_true", help="reprocesa aunque el hash no haya cambiado"
+    )
+    parser.add_argument(
+        "--allow-mass-delete",
+        action="store_true",
+        help="acepta que desaparezcan muchas páginas a la vez (solo si FastAPI de verdad las quitó)",
     )
     parser.add_argument(
         "--model",
@@ -60,7 +65,13 @@ def main() -> None:
                 count_tokens=chunk_token_counter(settings.models_dir),
                 prune=args.limit is None,
                 force=args.force,
+                allow_mass_delete=args.allow_mass_delete,
             )
+        except IncompleteCorpusError as exc:
+            raise SystemExit(
+                f"\n{exc}\nNo se escribió nada. Revisa que el clon de FastAPI esté completo; si el "
+                "cambio es real, vuelve a correr con --allow-mass-delete."
+            ) from None
         except LLMUnavailableError as exc:
             # Cada lote del backfill ya quedó guardado: volver a correrlo sigue desde ahí.
             raise SystemExit(
