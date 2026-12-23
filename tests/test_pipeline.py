@@ -136,6 +136,54 @@ def test_a_few_missing_pages_are_removed(conn, embedder) -> None:
     assert stats.deleted == 1  # justo el 10 %
 
 
+class BrokenEmbedder(FakeEmbedder):
+    """Se queda sin cuota después de `ok` llamadas."""
+
+    def __init__(self, ok: int = 0) -> None:
+        self.ok = ok
+
+    def embed_documents(self, items):
+        if self.ok == 0:
+            raise RuntimeError("sin cuota")
+        self.ok -= 1
+        return super().embed_documents(items)
+
+
+def test_a_page_that_cannot_be_embedded_keeps_its_previous_version(conn, embedder) -> None:
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    before = snapshot(conn)
+    changed = make_doc(QUERY_DOC.path, QUERY_DOC.text + "\n\n## New\n\n" + "Brand new text. " * 30)
+
+    with pytest.raises(RuntimeError, match="sin cuota"):
+        ingest(conn, [changed], BrokenEmbedder(), ["markdown"], count_tokens=embedder.count_tokens)
+    assert snapshot(conn) == before  # la versión anterior, con todos sus vectores
+
+    stats = ingest(conn, [changed], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    assert stats.updated == 1  # la próxima corrida la vuelve a intentar
+    assert missing(conn, embedder.model_name) == 0
+
+
+def test_an_interrupted_run_keeps_the_pages_already_done(conn, embedder) -> None:
+    docs = [QUERY_DOC, ERRORS_DOC]
+    with pytest.raises(RuntimeError, match="sin cuota"):
+        ingest(conn, docs, BrokenEmbedder(ok=1), ["markdown"], count_tokens=embedder.count_tokens)
+    assert missing(conn, embedder.model_name) == 0  # lo guardado se puede buscar
+
+    stats = ingest(conn, docs, embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    assert (stats.unchanged, stats.new) == (1, 1)
+
+
+def test_the_same_text_is_embedded_once(conn, embedder) -> None:
+    text = "# Same\n\n" + "The same text in two pages. " * 10
+    docs = [make_doc("a.md", text), make_doc("b.md", text)]
+    stats = ingest(
+        conn, docs, embedder, ["markdown", "recursive"], count_tokens=embedder.count_tokens
+    )
+
+    assert stats.embedded == embedder.calls < stats.chunks
+    assert missing(conn, embedder.model_name) == 0
+
+
 # --- varios modelos de embeddings sobre los mismos chunks ---------------------------------------
 
 
