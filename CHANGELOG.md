@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - **An incomplete copy of the docs could empty the index.** Pages missing from the FastAPI repository are removed from the index, so an empty or partial folder removed them all. Ingestion now stops before writing anything when more than 10% of the indexed pages are missing, unless it runs with `--allow-mass-delete`.
 - **Pages could lose their code examples.** The examples are in `docs_src`, outside the docs folder. Without it, 92 of the 157 pages were saved with a comment in place of the code. Ingestion now stops before writing anything when more than 5 examples are missing.
+- **Changed pages left the search while they were updated.** Their old chunks were deleted first and the new vectors came at the end of the run, or on the next day if the quota ran out. The vectors are now calculated first and each page is replaced in one transaction, so the previous version stays searchable until the new one is ready.
 
 ## [1.2.0] - 2026-12-22
 

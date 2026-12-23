@@ -3,26 +3,37 @@
 Dos pasos:
 1. Documentos: los nuevos o cambiados se vuelven a cortar en chunks. Los vectores de TODOS los modelos
    se conservan para los chunks cuyo texto no cambió (por hash), no solo los del modelo de esta corrida.
-2. Backfill: se embeben los chunks a los que les falta el vector de ESTE modelo. Cubre los chunks
-   nuevos y también el caso de agregar un modelo: con los documentos sin cambios, solo corre este paso.
+   Los que faltan se calculan ANTES de tocar la base, y la página se reemplaza en una transacción: la
+   búsqueda ve la versión anterior completa o la nueva completa, nunca una página a medias.
+2. Backfill: se embeben los chunks de páginas sin cambios a los que les falta el vector de ESTE
+   modelo, que es el caso de agregar un modelo o una estrategia.
 
-Si la corrida se corta en el paso 2, los chunks quedan sin vector de este modelo hasta la próxima
-corrida, que los completa: la búsqueda solo los ignora mientras tanto.
+Si la corrida se corta, las páginas ya procesadas quedan al día y las demás siguen con su versión
+anterior; la próxima corrida continúa desde ahí.
 """
 
 import hashlib
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 import numpy as np
 import psycopg
 
 from ldr.embed.base import Embedder
-from ldr.ingest.chunkers import STRATEGIES, TokenCounter
+from ldr.ingest.chunkers import STRATEGIES, Chunk, TokenCounter
 from ldr.ingest.loader import Document, IncompleteCorpusError, check_examples
 
 # Hasta qué parte de las páginas indexadas puede desaparecer en una corrida. En un mes de cambios de
 # FastAPI (nov-dic 2026) desaparecieron 2 de 157: más de un 10 % casi seguro es un clon incompleto.
 MAX_DELETED_SHARE = 0.10
+
+
+@dataclass(frozen=True)
+class NewChunk:
+    strategy: str
+    title: str  # con qué contexto se embebe: la ruta de títulos, o el título de la página
+    chunk_hash: str
+    chunk: Chunk
 
 
 @dataclass
@@ -78,15 +89,21 @@ def ingest(
             "Si FastAPI de verdad las quitó, vuelve a correr con --allow-mass-delete."
         )
 
+    embed_strategies = embed_strategies or strategies
+    fresh: dict[str, np.ndarray] = {}  # hash -> vector calculado en esta corrida
     for doc in documents:
         previous = known.get(doc.path)
         if previous and previous[1] == doc.content_hash and not previous[2] and not force:
             stats.unchanged += 1
             continue
+        chunks = _cut(doc, strategies, count_tokens)
+        reusable = _stored_vectors(conn, previous[0]) if previous else {}
+        # Puede tardar (Gemini) o fallar (cuota): por eso va antes de la transacción.
+        _embed_missing(chunks, reusable, embedder, embed_strategies, fresh, stats)
         # Un documento por transacción: si la corrida se corta, lo ya procesado queda guardado.
         with conn.transaction():
             doc_id = _upsert_document(conn, source, doc)
-            _replace_chunks(conn, doc_id, doc, embedder, strategies, count_tokens, stats)
+            _replace_chunks(conn, doc_id, chunks, reusable, embedder.model_name, fresh, stats)
         if previous:
             stats.updated += 1
         else:
@@ -99,7 +116,7 @@ def ingest(
             conn.execute("UPDATE documents SET deleted_at = now() WHERE id = ANY(%s)", (gone,))
         stats.deleted = len(gone)
 
-    stats.embedded = backfill(conn, embedder, embed_strategies or strategies, batch_size=batch_size)
+    stats.embedded += backfill(conn, embedder, embed_strategies, batch_size=batch_size)
     return stats
 
 
@@ -135,20 +152,25 @@ def _upsert_document(conn: psycopg.Connection, source: str, doc: Document) -> in
     return row[0]
 
 
-def _replace_chunks(
-    conn: psycopg.Connection,
-    doc_id: int,
-    doc: Document,
-    embedder: Embedder,
-    strategies: list[str],
-    count_tokens: TokenCounter,
-    stats: IngestStats,
-) -> None:
-    # Vectores de los chunks actuales, por hash y por modelo: si un párrafo no cambió, sus vectores
-    # (de cualquier modelo) tampoco. Borrar los chunks borra en cascada TODOS sus vectores, así que
-    # hay que guardarlos antes; si solo se guardaran los de este modelo, ingestar con Gemini borraría
-    # los de embeddinggemma de cada documento cambiado.
-    reusable: dict[str, dict[str, np.ndarray]] = {}
+def _cut(doc: Document, strategies: list[str], count_tokens: TokenCounter) -> list[NewChunk]:
+    chunks = []
+    for name in strategies:
+        for chunk in STRATEGIES[name](doc.text, count_tokens):
+            title = " > ".join(chunk.heading_path) or doc.title
+            chunk_hash = hashlib.sha256(f"{title}\n{chunk.content}".encode()).hexdigest()
+            chunks.append(NewChunk(name, title, chunk_hash, chunk))
+    return chunks
+
+
+def _stored_vectors(conn: psycopg.Connection, doc_id: int) -> dict[str, dict[str, np.ndarray]]:
+    """Vectores de los chunks actuales, por hash y por modelo: si un párrafo no cambió, sus vectores
+    (de cualquier modelo) tampoco.
+
+    Borrar los chunks borra en cascada TODOS sus vectores, así que hay que leerlos antes; si solo se
+    guardaran los de este modelo, ingestar con Gemini borraría los de embeddinggemma de cada
+    documento cambiado.
+    """
+    vectors: dict[str, dict[str, np.ndarray]] = {}
     for chunk_hash, model, embedding in conn.execute(
         """
         SELECT c.chunk_hash, e.model, e.embedding
@@ -157,39 +179,70 @@ def _replace_chunks(
         """,
         (doc_id,),
     ):
-        reusable.setdefault(chunk_hash, {})[model] = embedding
-    conn.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
+        vectors.setdefault(chunk_hash, {})[model] = embedding
+    return vectors
 
-    for name in strategies:
-        for chunk in STRATEGIES[name](doc.text, count_tokens):
-            title = " > ".join(chunk.heading_path) or doc.title
-            chunk_hash = hashlib.sha256(f"{title}\n{chunk.content}".encode()).hexdigest()
-            row = conn.execute(
-                """
-                INSERT INTO chunks (document_id, strategy, ordinal, heading_path, anchor, content,
-                                    token_count, chunk_hash)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id
-                """,
-                (
-                    doc_id,
-                    name,
-                    chunk.ordinal,
-                    list(chunk.heading_path),
-                    chunk.anchor,
-                    chunk.content,
-                    chunk.token_count,
-                    chunk_hash,
-                ),
-            ).fetchone()
-            assert row is not None  # noqa: S101
-            stats.chunks += 1
-            vectors = reusable.get(chunk_hash, {})
-            for model, vector in vectors.items():
-                _store_embeddings(conn, model, [row[0]], vector)
-            if embedder.model_name in vectors:
-                stats.reused += 1
-            # Si falta el vector de este modelo, lo calcula el backfill al final.
+
+def _embed_missing(
+    chunks: Iterable[NewChunk],
+    reusable: dict[str, dict[str, np.ndarray]],
+    embedder: Embedder,
+    embed_strategies: list[str],
+    fresh: dict[str, np.ndarray],
+    stats: IngestStats,
+) -> None:
+    """Calcula los vectores que faltan y los deja en `fresh`. El mismo texto se embebe una sola vez."""
+    pending = {
+        c.chunk_hash: (c.title, c.chunk.content)
+        for c in chunks
+        if c.strategy in embed_strategies
+        and c.chunk_hash not in fresh
+        and embedder.model_name not in reusable.get(c.chunk_hash, {})
+    }
+    if pending:
+        vectors = embedder.embed_documents(list(pending.values()))
+        fresh.update(zip(pending, vectors, strict=True))
+        stats.embedded += len(pending)
+
+
+def _replace_chunks(
+    conn: psycopg.Connection,
+    doc_id: int,
+    chunks: list[NewChunk],
+    reusable: dict[str, dict[str, np.ndarray]],
+    model_name: str,
+    fresh: dict[str, np.ndarray],
+    stats: IngestStats,
+) -> None:
+    conn.execute("DELETE FROM chunks WHERE document_id = %s", (doc_id,))
+    for new in chunks:
+        row = conn.execute(
+            """
+            INSERT INTO chunks (document_id, strategy, ordinal, heading_path, anchor, content,
+                                token_count, chunk_hash)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+            """,
+            (
+                doc_id,
+                new.strategy,
+                new.chunk.ordinal,
+                list(new.chunk.heading_path),
+                new.chunk.anchor,
+                new.chunk.content,
+                new.chunk.token_count,
+                new.chunk_hash,
+            ),
+        ).fetchone()
+        assert row is not None  # noqa: S101
+        stats.chunks += 1
+        vectors = reusable.get(new.chunk_hash, {})
+        for model, vector in vectors.items():
+            _store_embeddings(conn, model, [row[0]], vector)
+        if model_name in vectors:
+            stats.reused += 1
+        elif new.chunk_hash in fresh:
+            _store_embeddings(conn, model_name, [row[0]], fresh[new.chunk_hash])
 
 
 def backfill(
