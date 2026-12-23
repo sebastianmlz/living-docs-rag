@@ -2,7 +2,7 @@ import pytest
 from conftest import FakeEmbedder, make_doc
 
 from ldr.ingest.loader import MAX_MISSING_EXAMPLES, IncompleteCorpusError
-from ldr.ingest.pipeline import ingest, plan_ingest
+from ldr.ingest.pipeline import EmbedLimitError, ingest, plan_ingest
 
 QUERY_DOC = make_doc(
     "tutorial/query-params.md",
@@ -218,6 +218,33 @@ def test_the_plan_stops_with_an_incomplete_corpus(conn, embedder) -> None:
     ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
     with pytest.raises(IncompleteCorpusError):
         plan_ingest(conn, [], embedder.model_name, ["markdown"], count_tokens=embedder.count_tokens)
+
+
+def test_the_embed_limit_stops_before_writing(conn, embedder) -> None:
+    def run(limit: int):
+        return ingest(
+            conn,
+            [QUERY_DOC, ERRORS_DOC],
+            embedder,
+            ["markdown"],
+            count_tokens=embedder.count_tokens,
+            max_embeds=limit,
+        )
+
+    needed = plan_ingest(
+        conn,
+        [QUERY_DOC, ERRORS_DOC],
+        embedder.model_name,
+        ["markdown"],
+        count_tokens=embedder.count_tokens,
+    ).to_embed
+    empty = snapshot(conn)
+
+    with pytest.raises(EmbedLimitError, match=f"embeber {needed} textos .* {needed - 1}"):
+        run(needed - 1)
+    assert snapshot(conn) == empty
+    assert run(needed).embedded == needed
+    assert run(0).unchanged == 2  # sin cambios no hace falta embeber nada
 
 
 # --- varios modelos de embeddings sobre los mismos chunks ---------------------------------------

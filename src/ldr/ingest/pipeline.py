@@ -28,6 +28,10 @@ from ldr.ingest.loader import Document, IncompleteCorpusError, check_examples
 MAX_DELETED_SHARE = 0.10
 
 
+class EmbedLimitError(Exception):
+    """La ingesta necesita embeber más textos de los permitidos: se corta antes de escribir nada."""
+
+
 @dataclass(frozen=True)
 class NewChunk:
     strategy: str
@@ -74,6 +78,7 @@ def ingest(
     force: bool = False,
     allow_mass_delete: bool = False,
     embed_strategies: list[str] | None = None,
+    max_embeds: int | None = None,
     batch_size: int = 64,
 ) -> IngestStats:
     """`count_tokens`: con qué se miden los chunks (ver ldr.ingest.tokens; no depende del modelo).
@@ -85,7 +90,27 @@ def ingest(
     `embed_strategies`: de qué estrategias embeber los chunks (por defecto, las mismas `strategies`).
     Los documentos siempre se cortan en todas las `strategies`: si un documento cambió y solo se
     cortara una, las otras quedarían desactualizadas para siempre (su hash ya figuraría como al día).
+    `max_embeds`: cuántos textos se pueden embeber; si hacen falta más, lanza EmbedLimitError antes
+    de tocar la base. Con Gemini, la ingesta y las preguntas de /ask gastan la misma cuota diaria.
     `batch_size`: chunks por lote en el backfill; cada lote queda guardado apenas se embebe."""
+    if max_embeds is not None:
+        plan = plan_ingest(
+            conn,
+            documents,
+            embedder.model_name,
+            strategies,
+            count_tokens=count_tokens,
+            source=source,
+            prune=prune,
+            force=force,
+            allow_mass_delete=allow_mass_delete,
+            embed_strategies=embed_strategies,
+        )
+        if plan.to_embed > max_embeds:
+            raise EmbedLimitError(
+                f"Hay que embeber {plan.to_embed} textos y el límite es {max_embeds}."
+            )
+
     stats = IngestStats()
     known = _known_pages(conn, source)
     gone = _check_corpus(known, documents, prune, allow_mass_delete)
