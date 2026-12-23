@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
 ### Added
 
 - **Dry run for ingestion.** `poe ingest --dry-run` shows the new, changed and removed pages and how many texts would be embedded, without writing to the database or calling the model.
@@ -83,7 +85,8 @@ First complete version of the backend, running in production.
 - **Abuse protection.** A daily per-visitor limit on `POST /ask`, counted in Postgres. Visitors are identified by a salted IP hash, read from a configurable header, never from `X-Forwarded-For`. Exhausted Gemini quota gets its own error code, request bodies over 16 KB are rejected, CORS supports Vercel preview URLs, and `/health` stays away from the database.
 - **Deployment.** A two-stage Docker image: non-root, without the local model, with Debian security updates applied. CI runs lint, tests, a dependency audit, an image smoke test and a Trivy scan, then publishes the image to GHCR. A deploy workflow ships it to Render by digest, waits for `/health` to report the new commit and checks the database. Rollback means redeploying an older SHA. Dependabot keeps actions, dependencies and base images current.
 
-[Unreleased]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sebastianmlz/living-docs-rag/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sebastianmlz/living-docs-rag/releases/tag/v1.0.0

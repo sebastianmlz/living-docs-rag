@@ -138,6 +138,19 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 
 **Pipeline.** Every PR to `main`, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml), except for documentation-only changes: lint, type check, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel deploys `main` automatically when something inside the image changed, with instant rollback from the dashboard. It does not build pull requests, because each build stores an image and the Hobby plan keeps up to 50. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
 
+## Keeping the docs up to date
+
+[`ingest.yml`](.github/workflows/ingest.yml) updates the index in production every Monday with the current FastAPI docs. It can also be started by hand, against a test database or production.
+
+1. It downloads the pages and their code examples, and shows what would change without writing anything.
+2. It stops before writing if more than 10% of the indexed pages are missing, more than 5 code examples are missing, or more than 600 texts need new embeddings. The free tier of Gemini allows 1,000 per day, and `/ask` uses the same quota.
+3. It calculates the new embeddings and replaces each page in one transaction, so the previous version stays searchable until the new one is ready.
+4. It runs the golden questions with the configuration used in production. The summary of the run shows the changes and the metrics.
+
+The first update, tested before on a copy of the database, changed 26 pages and used 101 embeddings. Recall@5 after it is 0.92 ([results](evals/results/20261223-021214.json)).
+
+GitHub pauses scheduled workflows in public repositories after 60 days without activity. If that happens, it has to be enabled again from the Actions tab.
+
 ## Tasks
 
 | Command | What it does |
@@ -184,7 +197,7 @@ tests/
 - [x] Evaluation: golden question set, recall@k / MRR / nDCG, abstention, LLM-as-judge
 - [x] Next.js frontend: [living-docs-rag-web](https://github.com/sebastianmlz/living-docs-rag-web), live on Vercel
 - [x] Deployment: Docker image built and scanned in CI, deployed on Vercel Container Runtime with Neon for Postgres
-- [ ] Scheduled re-ingestion
+- [x] Scheduled re-ingestion
 - [ ] Prompt-injection tests and evals in CI
 
 ## License
