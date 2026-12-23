@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - **Dry run for ingestion.** `poe ingest --dry-run` shows the new, changed and removed pages and how many texts would be embedded, without writing to the database or calling the model.
+- **Embedding limit for ingestion.** With `--max-embeds N`, a run that needs to embed more than N texts stops before writing anything. `/ask` uses the same daily quota, so a large change in the docs could leave it without search.
 
 ### Changed
 

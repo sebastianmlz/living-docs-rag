@@ -9,7 +9,7 @@ from ldr.embed.factory import make_embedder
 from ldr.generate.llm import LLMUnavailableError
 from ldr.ingest.chunkers import STRATEGIES
 from ldr.ingest.loader import IncompleteCorpusError, load_documents
-from ldr.ingest.pipeline import IngestPlan, ingest, plan_ingest
+from ldr.ingest.pipeline import EmbedLimitError, IngestPlan, ingest, plan_ingest
 from ldr.ingest.tokens import chunk_token_counter
 
 
@@ -42,6 +42,12 @@ def main() -> None:
         "--allow-mass-delete",
         action="store_true",
         help="acepta que desaparezcan muchas páginas a la vez (solo si FastAPI de verdad las quitó)",
+    )
+    parser.add_argument(
+        "--max-embeds",
+        type=int,
+        metavar="N",
+        help="no escribe nada si hay que embeber más de N textos (por defecto, sin límite)",
     )
     parser.add_argument(
         "--model",
@@ -98,7 +104,13 @@ def main() -> None:
                 prune=args.limit is None,
                 force=args.force,
                 allow_mass_delete=args.allow_mass_delete,
+                max_embeds=args.max_embeds,
             )
+        except EmbedLimitError as exc:
+            raise SystemExit(
+                f"\n{exc}\nNo se escribió nada. Mira los cambios con --dry-run y, si están bien, "
+                "vuelve a correr con un límite mayor."
+            ) from None
         except IncompleteCorpusError as exc:
             raise SystemExit(
                 f"\n{exc}\nNo se escribió nada. Revisa que el clon de FastAPI esté completo."
