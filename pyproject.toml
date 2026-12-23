@@ -34,6 +34,11 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+# Contar tokens para cortar los chunks. Con embeddings por API, la ingesta no necesita nada más.
+ingest = [
+    "huggingface-hub>=1.33.0",
+    "tokenizers>=0.23.3",
+]
 # Modelo local de embeddings y reranker (fastembed + onnxruntime, ~0.5 GB instalado): desarrollo,
 # ingesta y evals sin gastar cuota. Producción usa embeddings por API y no los instala (ver Dockerfile).
 local = [
@@ -42,7 +47,7 @@ local = [
 
 [tool.uv]
 # `uv sync` a secas instala todo, como antes. La imagen de producción usa --no-default-groups.
-default-groups = ["dev", "local"]
+default-groups = ["dev", "ingest", "local"]
 
 [tool.ruff]
 line-length = 100
@@ -66,7 +71,7 @@ warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
 # El grupo "local" no se instala en el CI (~0.5 GB): sin él, mypy no encuentra estos módulos.
-module = ["fastembed.*", "huggingface_hub.*"]
+module = ["fastembed.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

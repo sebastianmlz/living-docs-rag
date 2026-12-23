@@ -6,7 +6,8 @@ no por modelo: los vectores de un modelo hubieran borrado los del otro, y compar
 evals no sería justo (cambiarían dos cosas a la vez: el modelo y los textos).
 
 Se usa el tokenizer de embeddinggemma porque con él se midió todo hasta ahora: los chunks no cambian.
-Solo se descargan sus archivos de texto (unos MB), no el modelo ONNX.
+Solo se descarga su tokenizer.json (unos MB), no el modelo ONNX, y se lee con `tokenizers`: así la
+ingesta con embeddings por API no necesita fastembed ni onnxruntime (~0.5 GB).
 """
 
 from pathlib import Path
@@ -14,22 +15,16 @@ from pathlib import Path
 from ldr.ingest.chunkers import TokenCounter
 
 TOKENIZER_REPO = "onnx-community/embeddinggemma-300m-ONNX"  # el mismo que descarga fastembed
-TOKENIZER_FILES = [
-    "tokenizer.json",
-    "tokenizer_config.json",
-    "special_tokens_map.json",
-    "config.json",
-]
+# Un commit fijo: si el archivo cambiara, los chunks se cortarían distinto y habría que embeber todo.
+TOKENIZER_REVISION = "5090578d9565bb06545b4552f76e6bc2c93e4a66"
 
 
 def chunk_token_counter(cache_dir: Path) -> TokenCounter:
-    from fastembed.common.preprocessor_utils import load_tokenizer
-    from huggingface_hub import snapshot_download
+    from huggingface_hub import hf_hub_download
+    from tokenizers import Tokenizer
 
-    model_dir = Path(
-        snapshot_download(TOKENIZER_REPO, allow_patterns=TOKENIZER_FILES, cache_dir=cache_dir)
+    path = hf_hub_download(
+        TOKENIZER_REPO, "tokenizer.json", revision=TOKENIZER_REVISION, cache_dir=cache_dir
     )
-    # La misma función con la que fastembed arma el tokenizer (truncado y tokens especiales
-    # incluidos): así cuenta exactamente igual que cuando los chunks se midieron con el modelo.
-    tokenizer, _ = load_tokenizer(model_dir)
+    tokenizer = Tokenizer.from_file(path)
     return lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)
