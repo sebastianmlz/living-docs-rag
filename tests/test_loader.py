@@ -1,6 +1,14 @@
 from pathlib import Path
 
-from ldr.ingest.loader import load_documents, page_url, split_heading
+import pytest
+
+from ldr.ingest.loader import (
+    IncompleteCorpusError,
+    check_examples,
+    load_documents,
+    page_url,
+    split_heading,
+)
 
 
 def make_repo(root: Path, files: dict[str, str]) -> Path:
@@ -48,6 +56,14 @@ def test_include_outside_repo_is_not_read(tmp_path: Path) -> None:
 
     assert "TOP SECRET" not in doc.text
     assert "include no disponible" in doc.text
+
+
+def test_a_repo_without_docs_src_is_rejected(tmp_path: Path) -> None:
+    includes = "".join(f"{{* ../../docs_src/a{i}.py *}}\n\n" for i in range(6))
+    repo = make_repo(tmp_path, {"docs/en/docs/x.md": f"# X\n\n{includes}"})
+
+    with pytest.raises(IncompleteCorpusError, match=r"Faltan 6 .* x\.md: ../../docs_src/a0\.py"):
+        check_examples(load_documents(repo))
 
 
 def test_hash_changes_when_included_code_changes(tmp_path: Path) -> None:

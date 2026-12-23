@@ -18,15 +18,11 @@ import psycopg
 
 from ldr.embed.base import Embedder
 from ldr.ingest.chunkers import STRATEGIES, TokenCounter
-from ldr.ingest.loader import Document
+from ldr.ingest.loader import Document, IncompleteCorpusError, check_examples
 
 # Hasta qué parte de las páginas indexadas puede desaparecer en una corrida. En un mes de cambios de
 # FastAPI (nov-dic 2026) desaparecieron 2 de 157: más de un 10 % casi seguro es un clon incompleto.
 MAX_DELETED_SHARE = 0.10
-
-
-class IncompleteCorpusError(Exception):
-    """El corpus parece incompleto: la ingesta se corta antes de escribir nada."""
 
 
 @dataclass
@@ -58,11 +54,13 @@ def ingest(
     `prune`: marcar como borrados los documentos que ya no están (solo si `documents` es el corpus completo).
     `allow_mass_delete`: aceptar que desaparezca más de MAX_DELETED_SHARE de las páginas; sin esto,
     lanza IncompleteCorpusError antes de tocar la base.
+    Si faltan ejemplos de código (ver check_examples), también se corta antes de tocar la base.
     `force`: reprocesar aunque el hash no haya cambiado (p. ej. al agregar una estrategia).
     `embed_strategies`: de qué estrategias embeber los chunks (por defecto, las mismas `strategies`).
     Los documentos siempre se cortan en todas las `strategies`: si un documento cambió y solo se
     cortara una, las otras quedarían desactualizadas para siempre (su hash ya figuraría como al día).
     `batch_size`: chunks por lote en el backfill; cada lote queda guardado apenas se embebe."""
+    check_examples(documents)
     stats = IngestStats()
     known = {
         path: (doc_id, content_hash, deleted)
@@ -76,7 +74,8 @@ def ingest(
     active = sum(not deleted for _id, _hash, deleted in known.values())
     if len(gone) > active * MAX_DELETED_SHARE and not allow_mass_delete:
         raise IncompleteCorpusError(
-            f"Faltan {len(gone)} de las {active} páginas indexadas (máximo {MAX_DELETED_SHARE:.0%})."
+            f"Faltan {len(gone)} de las {active} páginas indexadas (máximo {MAX_DELETED_SHARE:.0%}). "
+            "Si FastAPI de verdad las quitó, vuelve a correr con --allow-mass-delete."
         )
 
     for doc in documents:

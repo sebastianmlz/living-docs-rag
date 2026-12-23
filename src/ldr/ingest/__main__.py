@@ -8,8 +8,8 @@ from ldr.db import connect
 from ldr.embed.factory import make_embedder
 from ldr.generate.llm import LLMUnavailableError
 from ldr.ingest.chunkers import STRATEGIES
-from ldr.ingest.loader import load_documents
-from ldr.ingest.pipeline import IncompleteCorpusError, ingest
+from ldr.ingest.loader import IncompleteCorpusError, load_documents
+from ldr.ingest.pipeline import ingest
 from ldr.ingest.tokens import chunk_token_counter
 
 
@@ -69,8 +69,7 @@ def main() -> None:
             )
         except IncompleteCorpusError as exc:
             raise SystemExit(
-                f"\n{exc}\nNo se escribió nada. Revisa que el clon de FastAPI esté completo; si el "
-                "cambio es real, vuelve a correr con --allow-mass-delete."
+                f"\n{exc}\nNo se escribió nada. Revisa que el clon de FastAPI esté completo."
             ) from None
         except LLMUnavailableError as exc:
             # Cada lote del backfill ya quedó guardado: volver a correrlo sigue desde ahí.
