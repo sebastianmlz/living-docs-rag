@@ -5,6 +5,10 @@ name: ingest
 # se corta antes de escribir y el índice queda como estaba.
 
 on:
+  # Lunes 08:37 UTC: la cuota diaria de Gemini se renueva a medianoche del Pacífico (07:00 u 08:00 UTC).
+  # Con el horario no hay inputs: actualiza producción y mide la búsqueda al final.
+  schedule:
+    - cron: "37 8 * * 1"
   workflow_dispatch:
     inputs:
       database:
@@ -38,7 +42,7 @@ defaults:
 
 # Una corrida a la vez por base. No se cancela la que está en curso: la nueva espera.
 concurrency:
-  group: ingest-${{ inputs.database }}
+  group: ingest-${{ inputs.database || 'production' }}
   cancel-in-progress: false
 
 env:
@@ -50,11 +54,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: ${{ inputs.database }}
+    environment: ${{ inputs.database || 'production' }}
     env:
       EMBEDDING_MODEL: gemini-embedding-2:768
       PYTHONUNBUFFERED: "1"
-      MAX_EMBEDS: ${{ inputs.max_embeds }}
+      MAX_EMBEDS: ${{ inputs.max_embeds || '600' }}
       # La API busca solo en los chunks "markdown": los demás se cortan, pero no gastan cuota.
       INGEST_ARGS: --strategy markdown ${{ inputs.allow_mass_delete && '--allow-mass-delete' || '' }}
     steps:
@@ -94,13 +98,13 @@ jobs:
       # Con la configuración de producción. Gasta un embedding por pregunta (60). Con dry_run mide el
       # índice como está, que sirve para comparar antes y después.
       - name: Measure the search
-        if: ${{ inputs.evals }}
+        if: ${{ inputs.evals || github.event_name == 'schedule' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: uv run --no-sync python -m ldr.evals.run --only "markdown·vector" --out-dir evals-out 2>&1 | tee evals.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ inputs.evals }}
+        if: ${{ inputs.evals || github.event_name == 'schedule' }}
         with:
           name: evals
           path: evals-out/*.json
@@ -109,7 +113,7 @@ jobs:
       - name: Summary
         if: always()
         env:
-          DATABASE: ${{ inputs.database }}
+          DATABASE: ${{ inputs.database || 'production' }}
         run: |
           commit=$(git -C data/fastapi rev-parse HEAD)
           {
