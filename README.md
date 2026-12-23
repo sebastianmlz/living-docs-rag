@@ -145,7 +145,7 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 | `uv run poe up` / `down` | Start / stop Postgres |
 | `uv run poe up-all` | Postgres plus the API built from the production image, on port 8080 (needs `GEMINI_API_KEY`) |
 | `uv run poe migrate` | Apply pending SQL migrations |
-| `uv run poe ingest` | Incremental ingestion (`--limit N`, `--force`) |
+| `uv run poe ingest` | Incremental ingestion (`--dry-run`, `--limit N`, `--force`) |
 | `uv run poe search "..."` | Compare vector, full-text and hybrid search (`--rerank`, `--strategy recursive`) |
 | `uv run poe api` | Development server |
 | `uv run poe golden` | Draft golden set candidates with Gemini, for review by hand |
