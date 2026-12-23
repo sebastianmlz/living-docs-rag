@@ -5,7 +5,8 @@ name: ci
 
 on:
   # Si TODOS los archivos cambiados son documentación o resultados de evals, el CI no corre. Las dos
-  # listas tienen que ser iguales. Vercel no usa este filtro: despliega cada push a main.
+  # listas tienen que ser iguales. Vercel tiene su propio
+  # filtro (vercel.json): solo construye main, y solo si cambió algo de lo que entra en la imagen.
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/**", "evals/results/**"]
