@@ -14,7 +14,7 @@ anterior; la próxima corrida continúa desde ahí.
 
 import hashlib
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import psycopg
@@ -34,6 +34,21 @@ class NewChunk:
     title: str  # con qué contexto se embebe: la ruta de títulos, o el título de la página
     chunk_hash: str
     chunk: Chunk
+
+
+# Lo que hay en la base por ruta: (id, hash del contenido, ¿marcada como borrada?)
+KnownPages = dict[str, tuple[int, str, bool]]
+
+
+@dataclass
+class IngestPlan:
+    """Qué haría una ingesta, sin hacerla."""
+
+    new: list[str] = field(default_factory=list)
+    updated: list[str] = field(default_factory=list)
+    deleted: list[str] = field(default_factory=list)
+    unchanged: int = 0
+    to_embed: int = 0  # textos distintos que se mandarían al modelo
 
 
 @dataclass
@@ -71,29 +86,15 @@ def ingest(
     Los documentos siempre se cortan en todas las `strategies`: si un documento cambió y solo se
     cortara una, las otras quedarían desactualizadas para siempre (su hash ya figuraría como al día).
     `batch_size`: chunks por lote en el backfill; cada lote queda guardado apenas se embebe."""
-    check_examples(documents)
     stats = IngestStats()
-    known = {
-        path: (doc_id, content_hash, deleted)
-        for doc_id, path, content_hash, deleted in conn.execute(
-            "SELECT id, path, content_hash, deleted_at IS NOT NULL FROM documents WHERE source = %s",
-            (source,),
-        )
-    }
-
-    gone = _missing_pages(known, documents) if prune else []
-    active = sum(not deleted for _id, _hash, deleted in known.values())
-    if len(gone) > active * MAX_DELETED_SHARE and not allow_mass_delete:
-        raise IncompleteCorpusError(
-            f"Faltan {len(gone)} de las {active} páginas indexadas (máximo {MAX_DELETED_SHARE:.0%}). "
-            "Si FastAPI de verdad las quitó, vuelve a correr con --allow-mass-delete."
-        )
+    known = _known_pages(conn, source)
+    gone = _check_corpus(known, documents, prune, allow_mass_delete)
 
     embed_strategies = embed_strategies or strategies
     fresh: dict[str, np.ndarray] = {}  # hash -> vector calculado en esta corrida
     for doc in documents:
         previous = known.get(doc.path)
-        if previous and previous[1] == doc.content_hash and not previous[2] and not force:
+        if _is_current(previous, doc) and not force:
             stats.unchanged += 1
             continue
         chunks = _cut(doc, strategies, count_tokens)
@@ -111,23 +112,89 @@ def ingest(
         print(f"  {'upd' if previous else 'new'} {doc.path}")
 
     if gone:
+        ids = [known[path][0] for path in gone]
         with conn.transaction():
-            conn.execute("DELETE FROM chunks WHERE document_id = ANY(%s)", (gone,))
-            conn.execute("UPDATE documents SET deleted_at = now() WHERE id = ANY(%s)", (gone,))
+            conn.execute("DELETE FROM chunks WHERE document_id = ANY(%s)", (ids,))
+            conn.execute("UPDATE documents SET deleted_at = now() WHERE id = ANY(%s)", (ids,))
         stats.deleted = len(gone)
 
     stats.embedded += backfill(conn, embedder, embed_strategies, batch_size=batch_size)
     return stats
 
 
-def _missing_pages(known: dict[str, tuple[int, str, bool]], documents: list[Document]) -> list[int]:
-    """Ids de las páginas vigentes en la base que ya no están en el corpus."""
+def plan_ingest(
+    conn: psycopg.Connection,
+    documents: list[Document],
+    model_name: str,
+    strategies: list[str],
+    *,
+    count_tokens: TokenCounter,
+    source: str = "fastapi-docs",
+    prune: bool = True,
+    force: bool = False,
+    allow_mass_delete: bool = False,
+    embed_strategies: list[str] | None = None,
+) -> IngestPlan:
+    """Lo que haría `ingest` con los mismos parámetros. Solo lee: no escribe ni llama al modelo.
+
+    Aplica los mismos controles, así que también lanza IncompleteCorpusError.
+    """
+    embed_strategies = embed_strategies or strategies
+    known = _known_pages(conn, source)
+    plan = IngestPlan(deleted=_check_corpus(known, documents, prune, allow_mass_delete))
+    pending: set[str] = set()
+    for doc in documents:
+        previous = known.get(doc.path)
+        if _is_current(previous, doc) and not force:
+            plan.unchanged += 1
+            continue
+        (plan.updated if previous else plan.new).append(doc.path)
+        reusable = _stored_vectors(conn, previous[0]) if previous else {}
+        chunks = _cut(doc, strategies, count_tokens)
+        pending |= _pending(chunks, reusable, model_name, embed_strategies).keys()
+
+    # Más el backfill: los chunks de las demás páginas que no tienen vector de este modelo.
+    replaced = {known[path][0] for path in (*plan.updated, *plan.deleted)}
+    for _id, chunk_hash, _title, _content, doc_id in _without_vector(
+        conn, model_name, embed_strategies
+    ):
+        if doc_id not in replaced:
+            pending.add(chunk_hash)
+    plan.to_embed = len(pending)
+    return plan
+
+
+def _known_pages(conn: psycopg.Connection, source: str) -> KnownPages:
+    return {
+        path: (doc_id, content_hash, deleted)
+        for doc_id, path, content_hash, deleted in conn.execute(
+            "SELECT id, path, content_hash, deleted_at IS NOT NULL FROM documents WHERE source = %s",
+            (source,),
+        )
+    }
+
+
+def _is_current(previous: tuple[int, str, bool] | None, doc: Document) -> bool:
+    return previous is not None and previous[1] == doc.content_hash and not previous[2]
+
+
+def _check_corpus(
+    known: KnownPages, documents: list[Document], prune: bool, allow_mass_delete: bool
+) -> list[str]:
+    """Páginas vigentes que ya no están en el corpus. Lanza IncompleteCorpusError si parece incompleto."""
+    check_examples(documents)
+    if not prune:
+        return []
     present = {doc.path for doc in documents}
-    return [
-        doc_id
-        for path, (doc_id, _hash, deleted) in known.items()
-        if path not in present and not deleted
-    ]
+    active = [path for path, (_id, _hash, deleted) in known.items() if not deleted]
+    gone = [path for path in active if path not in present]
+    if len(gone) > len(active) * MAX_DELETED_SHARE and not allow_mass_delete:
+        raise IncompleteCorpusError(
+            f"Faltan {len(gone)} de las {len(active)} páginas indexadas "
+            f"(máximo {MAX_DELETED_SHARE:.0%}). "
+            "Si FastAPI de verdad las quitó, vuelve a correr con --allow-mass-delete."
+        )
+    return gone
 
 
 def _upsert_document(conn: psycopg.Connection, source: str, doc: Document) -> int:
@@ -183,6 +250,20 @@ def _stored_vectors(conn: psycopg.Connection, doc_id: int) -> dict[str, dict[str
     return vectors
 
 
+def _pending(
+    chunks: Iterable[NewChunk],
+    reusable: dict[str, dict[str, np.ndarray]],
+    model_name: str,
+    embed_strategies: list[str],
+) -> dict[str, tuple[str, str]]:
+    """hash -> (título, texto) de los chunks sin vector de este modelo, sin repetir textos."""
+    return {
+        c.chunk_hash: (c.title, c.chunk.content)
+        for c in chunks
+        if c.strategy in embed_strategies and model_name not in reusable.get(c.chunk_hash, {})
+    }
+
+
 def _embed_missing(
     chunks: Iterable[NewChunk],
     reusable: dict[str, dict[str, np.ndarray]],
@@ -193,11 +274,11 @@ def _embed_missing(
 ) -> None:
     """Calcula los vectores que faltan y los deja en `fresh`. El mismo texto se embebe una sola vez."""
     pending = {
-        c.chunk_hash: (c.title, c.chunk.content)
-        for c in chunks
-        if c.strategy in embed_strategies
-        and c.chunk_hash not in fresh
-        and embedder.model_name not in reusable.get(c.chunk_hash, {})
+        chunk_hash: item
+        for chunk_hash, item in _pending(
+            chunks, reusable, embedder.model_name, embed_strategies
+        ).items()
+        if chunk_hash not in fresh
     }
     if pending:
         vectors = embedder.embed_documents(list(pending.values()))
@@ -245,6 +326,25 @@ def _replace_chunks(
             _store_embeddings(conn, model_name, [row[0]], fresh[new.chunk_hash])
 
 
+def _without_vector(
+    conn: psycopg.Connection, model_name: str, strategies: list[str]
+) -> list[tuple[int, str, str, str, int]]:
+    """Chunks vigentes sin vector de este modelo: (id, hash, título, texto, id del documento)."""
+    return conn.execute(
+        """
+        SELECT c.id, c.chunk_hash,
+               COALESCE(NULLIF(array_to_string(c.heading_path, ' > '), ''), d.title), c.content, d.id
+        FROM chunks c JOIN documents d ON d.id = c.document_id
+        WHERE d.deleted_at IS NULL AND c.strategy = ANY(%s)
+          AND NOT EXISTS (
+              SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id = c.id AND e.model = %s
+          )
+        ORDER BY c.id
+        """,
+        (strategies, model_name),
+    ).fetchall()
+
+
 def backfill(
     conn: psycopg.Connection, embedder: Embedder, strategies: list[str], *, batch_size: int = 64
 ) -> int:
@@ -253,22 +353,10 @@ def backfill(
     El mismo texto en dos estrategias (o dos chunks idénticos) se embebe una sola vez. Cada lote se
     guarda en su propia transacción: si la corrida se corta, lo ya embebido queda.
     """
-    rows = conn.execute(
-        """
-        SELECT c.id, c.chunk_hash,
-               COALESCE(NULLIF(array_to_string(c.heading_path, ' > '), ''), d.title), c.content
-        FROM chunks c JOIN documents d ON d.id = c.document_id
-        WHERE d.deleted_at IS NULL AND c.strategy = ANY(%s)
-          AND NOT EXISTS (
-              SELECT 1 FROM chunk_embeddings e WHERE e.chunk_id = c.id AND e.model = %s
-          )
-        ORDER BY c.id
-        """,
-        (strategies, embedder.model_name),
-    ).fetchall()
+    rows = _without_vector(conn, embedder.model_name, strategies)
     # hash -> (título, texto, ids de los chunks con ese texto)
     pending: dict[str, tuple[str, str, list[int]]] = {}
-    for chunk_id, chunk_hash, title, content in rows:
+    for chunk_id, chunk_hash, title, content, _doc_id in rows:
         pending.setdefault(chunk_hash, (title, content, []))[2].append(chunk_id)
     items = list(pending.values())
     if items:

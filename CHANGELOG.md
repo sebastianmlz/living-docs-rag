@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Dry run for ingestion.** `poe ingest --dry-run` shows the new, changed and removed pages and how many texts would be embedded, without writing to the database or calling the model.
+
 ### Fixed
 
 - **An incomplete copy of the docs could empty the index.** Pages missing from the FastAPI repository are removed from the index, so an empty or partial folder removed them all. Ingestion now stops before writing anything when more than 10% of the indexed pages are missing, unless it runs with `--allow-mass-delete`.
