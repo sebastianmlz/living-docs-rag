@@ -1,0 +1,106 @@
+name: ingest
+
+# Actualiza el índice con la documentación actual de FastAPI. Primero muestra qué cambiaría (dry run) y
+# después ingesta. Si algo no cuadra (faltan páginas o ejemplos de código, o hay demasiado que embeber),
+# se corta antes de escribir y el índice queda como estaba.
+
+on:
+  workflow_dispatch:
+    inputs:
+      database:
+        description: Which database to update
+        type: choice
+        options: [test, production]
+        default: test
+      dry_run:
+        description: Only show what would change
+        type: boolean
+        default: true
+      max_embeds:
+        description: Stop if more texts than this need to be embedded
+        type: string
+        default: "600"
+      allow_mass_delete:
+        description: Accept that many pages disappear at once
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # con pipefail: si la ingesta falla, el `| tee` no lo esconde
+
+# Una corrida a la vez por base. No se cancela la que está en curso: la nueva espera.
+concurrency:
+  group: ingest-${{ inputs.database }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.13.6"
+
+jobs:
+  ingest:
+    # Los secrets son del environment, que solo acepta main; esto evita además una corrida inútil.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.database }}
+    env:
+      EMBEDDING_MODEL: gemini-embedding-2:768
+      PYTHONUNBUFFERED: "1"
+      MAX_EMBEDS: ${{ inputs.max_embeds }}
+      # La API busca solo en los chunks "markdown": los demás se cortan, pero no gastan cuota.
+      INGEST_ARGS: --strategy markdown ${{ inputs.allow_mass_delete && '--allow-mass-delete' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Solo las páginas y sus ejemplos de código.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: fastapi/fastapi
+          path: data/fastapi
+          persist-credentials: false
+          sparse-checkout: |
+            docs/en/docs
+            docs_src
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      # Sin fastembed ni herramientas de desarrollo: los embeddings los calcula Gemini.
+      - run: uv sync --locked --no-default-groups --group ingest
+
+      - name: Dry run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        # INGEST_ARGS va sin comillas a propósito: son varios argumentos.
+        run: uv run --no-sync python -m ldr.ingest --dry-run $INGEST_ARGS 2>&1 | tee plan.txt
+
+      - name: Ingest
+        if: ${{ !inputs.dry_run }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run --no-sync python -m ldr.ingest --max-embeds "$MAX_EMBEDS" $INGEST_ARGS 2>&1 | tee result.txt
+
+      - name: Summary
+        if: always()
+        env:
+          DATABASE: ${{ inputs.database }}
+        run: |
+          commit=$(git -C data/fastapi rev-parse HEAD)
+          {
+            echo "### FastAPI docs → $DATABASE"
+            echo
+            echo "FastAPI commit: [\`${commit:0:7}\`](https://github.com/fastapi/fastapi/commit/$commit)"
+            for file in plan.txt result.txt; do
+              [ -f "$file" ] || continue
+              printf '\n**%s**\n\n```text\n' "$([ "$file" = plan.txt ] && echo 'Dry run' || echo 'Ingestion')"
+              cat "$file"
+              printf '```\n'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
