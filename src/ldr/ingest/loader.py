@@ -16,7 +16,17 @@ EXCLUDED = frozenset({"release-notes.md", "_llm-test.md"})
 _INCLUDE = re.compile(r"\{\*\s*(?P<star>\S+).*?\*\}|\{!\s*(?P<bang>[^!\s]+)\s*!\}")
 _TITLE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 _HEADING_ID = re.compile(r"\s*\{\s*#(?P<anchor>[\w-]+)\s*\}\s*$")
+_MISSING = re.compile(r"<!-- include no disponible: (?P<ref>.+?) -->")
 _LANGUAGES = {".py": "python", ".toml": "toml", ".json": "json", ".sh": "bash", ".md": "markdown"}
+
+# Cuántos ejemplos de código pueden faltar en el corpus. Hoy falta 1 (configure-swagger-ui.md incluye
+# un archivo del código de FastAPI, que no se clona). Sin docs_src faltan 455, y 92 de las 157 páginas
+# se guardarían sin su código.
+MAX_MISSING_EXAMPLES = 5
+
+
+class IncompleteCorpusError(Exception):
+    """El corpus parece incompleto: la ingesta se corta antes de escribir nada."""
 
 
 @dataclass(frozen=True)
@@ -61,6 +71,18 @@ def resolve_includes(markdown: str, lang_root: Path, repo_root: Path) -> str:
         return code
 
     return _INCLUDE.sub(replace, markdown)
+
+
+def check_examples(documents: list[Document]) -> None:
+    """Lanza IncompleteCorpusError si faltan demasiados ejemplos de código."""
+    missing = [
+        f"{doc.path}: {match['ref']}" for doc in documents for match in _MISSING.finditer(doc.text)
+    ]
+    if len(missing) > MAX_MISSING_EXAMPLES:
+        raise IncompleteCorpusError(
+            f"Faltan {len(missing)} ejemplos de código (máximo {MAX_MISSING_EXAMPLES}), "
+            f"p. ej. {missing[0]}. ¿Faltó docs_src en el git sparse-checkout?"
+        )
 
 
 def load_documents(repo_dir: Path) -> list[Document]:

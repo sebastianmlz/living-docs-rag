@@ -1,7 +1,8 @@
 import pytest
 from conftest import FakeEmbedder, make_doc
 
-from ldr.ingest.pipeline import IncompleteCorpusError, ingest
+from ldr.ingest.loader import MAX_MISSING_EXAMPLES, IncompleteCorpusError
+from ldr.ingest.pipeline import ingest
 
 QUERY_DOC = make_doc(
     "tutorial/query-params.md",
@@ -108,6 +109,21 @@ def test_too_many_missing_pages_stop_before_writing(conn, embedder, kept) -> Non
         ingest(conn, corpus, embedder, ["markdown"], count_tokens=embedder.count_tokens)
 
     assert snapshot(conn) == before
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_too_many_missing_examples_stop_before_writing(conn, embedder, extra) -> None:
+    missing = "<!-- include no disponible: ../../docs_src/app.py -->\n\n"
+    doc = make_doc("x.md", "# X\n\nSome text.\n\n" + missing * (MAX_MISSING_EXAMPLES + extra))
+
+    if extra:
+        with pytest.raises(IncompleteCorpusError, match="ejemplos de código"):
+            ingest(conn, [doc], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    else:
+        ingest(conn, [doc], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+
+    saved = conn.execute("SELECT count(*) FROM documents").fetchone()[0]
+    assert saved == (0 if extra else 1)
 
 
 def test_a_few_missing_pages_are_removed(conn, embedder) -> None:
