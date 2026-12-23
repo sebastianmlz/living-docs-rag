@@ -8,7 +8,10 @@ from pathlib import Path
 DOCS_BASE_URL = "https://fastapi.tiangolo.com/"
 # release-notes: changelog enorme y repetitivo, mete ruido sin responder preguntas de uso.
 # _llm-test: archivo interno de FastAPI para probar sus traducciones con LLM, no es documentación.
-EXCLUDED = frozenset({"release-notes.md", "_llm-test.md"})
+# *-banner: avisos cortos que FastAPI inserta dentro de otras páginas, no son páginas que se puedan citar.
+EXCLUDED = frozenset(
+    {"release-notes.md", "_llm-test.md", "agent-banner.md", "translation-banner.md"}
+)
 
 # Dos sintaxis de include en estas docs:
 #   {* ../../docs_src/query_params/tutorial001_py310.py hl[9] *}   directiva suelta → bloque de código

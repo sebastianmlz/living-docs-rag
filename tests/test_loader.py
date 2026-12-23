@@ -58,6 +58,13 @@ def test_include_outside_repo_is_not_read(tmp_path: Path) -> None:
     assert "include no disponible" in doc.text
 
 
+def test_files_that_are_not_pages_are_skipped(tmp_path: Path) -> None:
+    names = ["index", "release-notes", "_llm-test", "agent-banner", "translation-banner"]
+    repo = make_repo(tmp_path, {f"docs/en/docs/{name}.md": "# Title\n" for name in names})
+
+    assert [doc.path for doc in load_documents(repo)] == ["index.md"]
+
+
 def test_a_repo_without_docs_src_is_rejected(tmp_path: Path) -> None:
     includes = "".join(f"{{* ../../docs_src/a{i}.py *}}\n\n" for i in range(6))
     repo = make_repo(tmp_path, {"docs/en/docs/x.md": f"# X\n\n{includes}"})
