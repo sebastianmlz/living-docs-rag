@@ -777,7 +777,7 @@ wheels = [
 name = "ldr"
 version = "1.2.0"
 source = { editable = "." }
-default-groups = ["dev", "local"]
+default-groups = ["dev", "ingest", "local"]
 dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },
@@ -798,6 +798,10 @@ dev = [
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
+]
+ingest = [
+    { name = "huggingface-hub" },
+    { name = "tokenizers" },
 ]
 local = [
     { name = "fastembed" },
@@ -824,6 +828,10 @@ dev = [
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
+]
+ingest = [
+    { name = "huggingface-hub", specifier = ">=1.33.0" },
+    { name = "tokenizers", specifier = ">=0.23.3" },
 ]
 local = [{ name = "fastembed", specifier = ">=0.9.1" }]
 
