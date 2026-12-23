@@ -136,7 +136,7 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 - **Image.** Two stages: dependencies are installed with uv in the first, and only the result is copied to a slim runtime that runs as a non-root user. The local embedding model (fastembed + onnxruntime, about 0.5 GB) is a separate dependency group that production does not install, so the API stays small and boots fast. `.dockerignore` is an allowlist, so secrets in `.env` can never end up in the image.
 - **Configuration** comes from environment variables (`CLIENT_IP_HEADER=x-vercel-forwarded-for`, `CLIENT_HASH_SALT`, `DATABASE_URL`, `GEMINI_API_KEY`, CORS origins). Secrets are set in Vercel, never in the repo. `/health` reports `VERCEL_GIT_COMMIT_SHA` automatically.
 
-**Pipeline.** Every PR to `main`, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml), except for documentation-only changes: lint, type check, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel builds and deploys `main` automatically with instant rollback from the dashboard. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
+**Pipeline.** Every PR to `main`, push to `main`, and weekly schedule runs [`ci.yml`](.github/workflows/ci.yml), except for documentation-only changes: lint, type check, tests against an ephemeral Postgres, `pip-audit` on production dependencies, Docker build with layer cache, smoke test, and Trivy scan (fails on fixable high or critical CVEs), publishing the verified image to GHCR on `main`. Vercel deploys `main` automatically when something inside the image changed, with instant rollback from the dashboard. It does not build pull requests, because each build stores an image and the Hobby plan keeps up to 50. Third-party actions, Python dependencies and base images are pinned and kept current by Dependabot.
 
 ## Tasks
 
@@ -145,7 +145,7 @@ The API runs on Vercel's Hobby plan using the Container Runtime (`"framework": "
 | `uv run poe up` / `down` | Start / stop Postgres |
 | `uv run poe up-all` | Postgres plus the API built from the production image, on port 8080 (needs `GEMINI_API_KEY`) |
 | `uv run poe migrate` | Apply pending SQL migrations |
-| `uv run poe ingest` | Incremental ingestion (`--limit N`, `--force`) |
+| `uv run poe ingest` | Incremental ingestion (`--dry-run`, `--limit N`, `--force`) |
 | `uv run poe search "..."` | Compare vector, full-text and hybrid search (`--rerank`, `--strategy recursive`) |
 | `uv run poe api` | Development server |
 | `uv run poe golden` | Draft golden set candidates with Gemini, for review by hand |

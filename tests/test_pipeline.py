@@ -2,7 +2,7 @@ import pytest
 from conftest import FakeEmbedder, make_doc
 
 from ldr.ingest.loader import MAX_MISSING_EXAMPLES, IncompleteCorpusError
-from ldr.ingest.pipeline import ingest
+from ldr.ingest.pipeline import ingest, plan_ingest
 
 QUERY_DOC = make_doc(
     "tutorial/query-params.md",
@@ -182,6 +182,42 @@ def test_the_same_text_is_embedded_once(conn, embedder) -> None:
 
     assert stats.embedded == embedder.calls < stats.chunks
     assert missing(conn, embedder.model_name) == 0
+
+
+# --- dry run -------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("model", ["same", "other"])
+@pytest.mark.parametrize("force", [False, True])
+def test_the_plan_matches_what_ingest_does(conn, embedder, model, force) -> None:
+    pages = [make_doc(f"p{i}.md", f"# Page {i}\n\n" + f"Text of page {i}. " * 10) for i in range(9)]
+    both = ["markdown", "recursive"]
+    ingest(conn, [QUERY_DOC, *pages], embedder, both, count_tokens=embedder.count_tokens)
+    changed = make_doc(QUERY_DOC.path, QUERY_DOC.text + "\n\n## New\n\n" + "Brand new text. " * 30)
+    corpus = [changed, ERRORS_DOC, *pages[1:]]  # 1 cambiada, 1 nueva, 1 borrada
+    target = embedder if model == "same" else OtherEmbedder()
+    before = snapshot(conn)
+
+    plan = plan_ingest(
+        conn, corpus, target.model_name, both, count_tokens=embedder.count_tokens, force=force
+    )
+    assert snapshot(conn) == before
+    assert ERRORS_DOC.path in plan.new and plan.deleted == ["p0.md"]
+
+    stats = ingest(conn, corpus, target, both, count_tokens=embedder.count_tokens, force=force)
+    assert (len(plan.new), len(plan.updated), len(plan.deleted)) == (
+        stats.new,
+        stats.updated,
+        stats.deleted,
+    )
+    assert (plan.unchanged, plan.to_embed) == (stats.unchanged, stats.embedded)
+    assert stats.embedded > 0
+
+
+def test_the_plan_stops_with_an_incomplete_corpus(conn, embedder) -> None:
+    ingest(conn, [QUERY_DOC], embedder, ["markdown"], count_tokens=embedder.count_tokens)
+    with pytest.raises(IncompleteCorpusError):
+        plan_ingest(conn, [], embedder.model_name, ["markdown"], count_tokens=embedder.count_tokens)
 
 
 # --- varios modelos de embeddings sobre los mismos chunks ---------------------------------------
