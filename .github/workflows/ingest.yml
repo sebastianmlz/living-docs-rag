@@ -24,6 +24,10 @@ on:
         description: Accept that many pages disappear at once
         type: boolean
         default: false
+      evals:
+        description: Measure the search with the golden questions
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -87,6 +91,21 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: uv run --no-sync python -m ldr.ingest --max-embeds "$MAX_EMBEDS" $INGEST_ARGS 2>&1 | tee result.txt
 
+      # Con la configuración de producción. Gasta un embedding por pregunta (60). Con dry_run mide el
+      # índice como está, que sirve para comparar antes y después.
+      - name: Measure the search
+        if: ${{ inputs.evals }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: uv run --no-sync python -m ldr.evals.run --only "markdown·vector" --out-dir evals-out 2>&1 | tee evals.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ inputs.evals }}
+        with:
+          name: evals
+          path: evals-out/*.json
+          if-no-files-found: error
+
       - name: Summary
         if: always()
         env:
@@ -97,9 +116,10 @@ jobs:
             echo "### FastAPI docs → $DATABASE"
             echo
             echo "FastAPI commit: [\`${commit:0:7}\`](https://github.com/fastapi/fastapi/commit/$commit)"
-            for file in plan.txt result.txt; do
+            for step in "plan.txt:Dry run" "result.txt:Ingestion" "evals.txt:Search"; do
+              file=${step%%:*}
               [ -f "$file" ] || continue
-              printf '\n**%s**\n\n```text\n' "$([ "$file" = plan.txt ] && echo 'Dry run' || echo 'Ingestion')"
+              printf '\n**%s**\n\n```text\n' "${step#*:}"
               cat "$file"
               printf '```\n'
             done
