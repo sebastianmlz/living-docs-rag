@@ -36,7 +36,7 @@ dev = [
 ]
 # Contar tokens para cortar los chunks. Con embeddings por API, la ingesta no necesita nada más.
 ingest = [
-    "huggingface-hub>=1.33.0",
+    "huggingface-hub>=2.8.0",
     "tokenizers>=0.23.3",
 ]
 # Modelo local de embeddings y reranker (fastembed + onnxruntime, ~0.5 GB instalado): desarrollo,
